@@ -6,6 +6,7 @@ import { Phone, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { getStatusColor, getStatusLabel } from '@/components/calls/calls-types';
 import type { CallLog } from '@/components/calls/calls-types';
+import CallMinutesChart from '@/components/calls/CallMinutesChart';
 
 type DayPreset = 'today' | 'yesterday' | 'week' | 'all';
 
@@ -161,9 +162,6 @@ function CallsPage() {
     return true;
   });
 
-  const totalDuration = filteredLogs.reduce((sum, l) => sum + (l.duration_seconds || 0), 0);
-  const answeredCount = filteredLogs.filter((l) => l.status === 'answered' || l.status === 'completed').length;
-
   // Don't render until auth is loaded to avoid flash of member UI for admins
   if (loading || authLoading) {
     return null;
@@ -275,9 +273,15 @@ function CallsPage() {
 
       <div className="flex items-center gap-4 mb-3 text-xs text-muted">
         <span>{filteredLogs.length} call{filteredLogs.length !== 1 ? 's' : ''}</span>
-        <span>{answeredCount} answered</span>
-        <span>{Math.floor(totalDuration / 60)}m {totalDuration % 60}s total</span>
       </div>
+
+      {/* Talk time for exactly what is filtered above, built from the same rows the log
+          below renders, so the two can never disagree. */}
+      <CallMinutesChart
+        logs={filteredLogs}
+        rangePhrase={rangePhrase}
+        singleDay={!!dateFrom && dateFrom === dateTo}
+      />
 
       <div className="bg-secondary border border-border rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
