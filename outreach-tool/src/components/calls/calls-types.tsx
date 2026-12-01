@@ -1,11 +1,4 @@
-import {
-  Phone,
-  Clock,
-  CheckCircle,
-  XCircle,
-  PlayCircle,
-  ExternalLink,
-} from 'lucide-react';
+import { Phone, Clock, PlayCircle, ExternalLink, Users } from 'lucide-react';
 
 export interface CallLog {
   id: string;
@@ -25,16 +18,26 @@ export interface CallLog {
   created_at: string;
 }
 
-export interface LeadWithCallStatus {
+/**
+ * A row of the dialer worklist: something that can actually be called.
+ *
+ * Both lead tables feed it, because a call can be logged against either, and the
+ * `lead_table` says which so the id is never written into the wrong column.
+ */
+export interface WorklistLead {
   id: string;
+  lead_table: 'leads' | 'linkedin_leads';
   title: string | null;
   owner_name: string | null;
   phone: string | null;
   status: string | null;
   source: string | null;
   icp_score: number | null;
+  assigned_to: string | null;
+  /** Every call logged against this row, newest first. */
   call_logs: CallLog[];
-  last_call?: CallLog | null;
+  /** Newest call inside the date window on screen. Null when none is. */
+  last_in_window: CallLog | null;
 }
 
 export const STATUS_COLORS: Record<string, string> = {
@@ -79,11 +82,17 @@ interface CallControlsProps {
   onFilterChange: (v: 'all' | 'called' | 'not_called') => void;
   searchQuery: string;
   onSearchChange: (v: string) => void;
+  /** Counts for the worklist as it is currently filtered. */
   leadsCount: number;
   calledCount: number;
   pendingCount: number;
 }
 
+/**
+ * The controls at the top of the page. Every one of them narrows both the worklist and
+ * the call history below, so there is nothing on screen describing a different set of
+ * calls than the controls say.
+ */
 export function CallControls({
   selectedProfile, profiles, isAdmin, filterStatus, onCallerChange, onFilterChange,
   searchQuery, onSearchChange, leadsCount, calledCount, pendingCount,
@@ -99,8 +108,8 @@ export function CallControls({
               onChange={onCallerChange}
               className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
             >
-              {/* No caller means every caller: the log below keeps inbound calls in view,
-                  which belong to no rep. */}
+              {/* No caller means every caller: the worklist shows everyone's leads, and the
+                  history keeps inbound calls in view, which belong to no rep. */}
               <option value="">All callers</option>
               {profiles.map(p => (
                 <option key={p.id} value={p.id}>
@@ -154,22 +163,35 @@ export function CallControls({
   );
 }
 
-interface CallLeadRowProps {
-  lead: LeadWithCallStatus;
-  submitting: boolean;
-  onCall: (id: string) => void;
+interface WorklistRowProps {
+  lead: WorklistLead;
+  /** True while the shared call provider is connecting or on a call. */
+  dialing: boolean;
+  onDial: (lead: WorklistLead) => void;
+  /** The date window on screen, in words, for a row with no call inside it. */
+  windowLabel: string;
 }
 
-export function CallLeadRow({ lead, submitting, onCall }: CallLeadRowProps) {
-  const lastCall = lead.last_call;
-  const hasCalled = lastCall !== null && lastCall?.status !== 'initiated';
+export function CallLeadRow({ lead, dialing, onDial, windowLabel }: WorklistRowProps) {
+  const lastCall = lead.last_in_window;
+  const hasCalled = lastCall !== null && lastCall.status !== 'initiated';
+  const isContact = lead.lead_table === 'linkedin_leads';
+  const detailHref = isContact ? `/dashboard/linkedin-leads/${lead.id}` : `/dashboard/leads/${lead.id}`;
 
   return (
     <tr className="hover:bg-card/30">
       <td className="px-4 py-3">
-        <div>
-          <p className="text-sm font-medium text-foreground">{lead.title || 'Untitled'}</p>
-          {lead.owner_name && <p className="text-xs text-muted">{lead.owner_name}</p>}
+        <div className="flex items-center gap-2">
+          <div>
+            <p className="text-sm font-medium text-foreground">{lead.title || 'Untitled'}</p>
+            {lead.owner_name && <p className="text-xs text-muted">{lead.owner_name}</p>}
+          </div>
+          {isContact && (
+            <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full bg-primary/20 text-accent border border-primary/30">
+              <Users className="w-2.5 h-2.5" />
+              LinkedIn
+            </span>
+          )}
         </div>
       </td>
       <td className="px-4 py-3">
@@ -185,7 +207,13 @@ export function CallLeadRow({ lead, submitting, onCall }: CallLeadRowProps) {
           <span className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border ${getStatusColor(lastCall.status)}`}>
             {getStatusLabel(lastCall.status)}
           </span>
-        ) : <span className="text-xs text-muted">Not called</span>}
+        ) : lastCall ? (
+          <span className="text-xs text-muted">{getStatusLabel(lastCall.status)}</span>
+        ) : (
+          // The window is what the column describes, so a call outside it is not shown as
+          // this lead's last call: that reading is what made the filters look broken.
+          <span className="text-xs text-muted">No calls {windowLabel}</span>
+        )}
       </td>
       <td className="px-4 py-3">
         {lastCall?.duration_seconds ? (
@@ -199,8 +227,8 @@ export function CallLeadRow({ lead, submitting, onCall }: CallLeadRowProps) {
         <div className="flex items-center gap-2">
           {lead.phone && (
             <button
-              onClick={() => onCall(lead.id)}
-              disabled={submitting}
+              onClick={() => onDial(lead)}
+              disabled={dialing}
               className="text-accent hover:text-accent disabled:opacity-50 transition"
               title={hasCalled ? 'Call again' : 'Call now'}
             >
@@ -219,7 +247,7 @@ export function CallLeadRow({ lead, submitting, onCall }: CallLeadRowProps) {
             </a>
           )}
           <a
-            href={`/dashboard/leads/${lead.id}`}
+            href={detailHref}
             className="text-muted hover:text-muted transition"
             title="View lead details"
           >
