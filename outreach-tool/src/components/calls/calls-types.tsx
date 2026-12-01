@@ -99,7 +99,9 @@ export function CallControls({
               onChange={onCallerChange}
               className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
             >
-              <option value="">Select caller...</option>
+              {/* No caller means every caller: the log below keeps inbound calls in view,
+                  which belong to no rep. */}
+              <option value="">All callers</option>
               {profiles.map(p => (
                 <option key={p.id} value={p.id}>
                   {p.full_name || p.email} ({p.caller_id_number})

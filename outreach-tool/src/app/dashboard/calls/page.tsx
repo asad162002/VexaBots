@@ -7,6 +7,40 @@ import { useAuth } from '@/lib/auth-context';
 import { CallControls, CallLeadRow, getStatusColor, getStatusLabel } from '@/components/calls/calls-types';
 import type { LeadWithCallStatus, CallLog } from '@/components/calls/calls-types';
 
+type DayPreset = 'today' | 'yesterday' | 'week' | 'all';
+
+const DAY_PRESETS: { key: DayPreset; label: string }[] = [
+  { key: 'today', label: 'Today' },
+  { key: 'yesterday', label: 'Yesterday' },
+  { key: 'week', label: 'Last 7 days' },
+  { key: 'all', label: 'All time' },
+];
+
+/**
+ * yyyy-mm-dd for a Date, in the browser's own day.
+ *
+ * toISOString would give the UTC day, which is a day out for anyone east of Greenwich:
+ * a call made at 2am in Islamabad belongs to that local day, not to the one before it.
+ */
+const dayValue = (d: Date) => {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+const daysAgo = (days: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  return d;
+};
+
+/** A stored date as words, e.g. 24 Nov 2026. */
+const formatDay = (value: string) =>
+  new Date(`${value}T00:00:00`).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+
 function CallsPage() {
   const { user, isAdmin, loading: authLoading } = useAuth();
   const [profiles, setProfiles] = useState<Array<{ id: string; full_name: string | null; email: string | null; caller_id_number: string | null }>>([]);
@@ -38,9 +72,14 @@ function CallsPage() {
         console.error('Error fetching profiles:', profilesError);
       } else {
         setProfiles(profilesData ?? []);
-        if (profilesData && profilesData.length > 0) {
-          setSelectedProfile(profilesData[0].id);
-        }
+        /*
+         * No caller is preselected. Call History below is a log of what happened, so it
+         * opens showing every call the signed-in user is allowed to see: a member's logs
+         * are already scoped to them in the query above, and an admin can narrow to one
+         * caller from the control at the top. Preselecting the first profile used to hide
+         * every other caller's calls, and every inbound call, behind a filter nobody chose.
+         */
+        setSelectedProfile('');
       }
 
       const { data: leadsData, error: leadsError } = await supabase
@@ -194,7 +233,11 @@ function CallsPageContent({
   leadMap: Record<string, string>;
 }) {
   const filteredLogs = callLogs.filter((log) => {
-    if (selectedProfile && log.caller_id !== selectedProfile) return false;
+    /*
+     * Inbound calls carry no caller, so they are not attributed to any rep: they belong to
+     * every view of the day rather than vanishing the moment a caller is selected.
+     */
+    if (selectedProfile && log.caller_id && log.caller_id !== selectedProfile) return false;
     if (dateFrom) {
       const d = new Date(log.created_at);
       if (d < new Date(`${dateFrom}T00:00:00`)) return false;
@@ -205,6 +248,53 @@ function CallsPageContent({
     }
     return true;
   });
+
+  const today = dayValue(new Date());
+  const yesterday = dayValue(daysAgo(1));
+  const weekStart = dayValue(daysAgo(6));
+
+  /** A single day: both ends of the range move together. */
+  const pickDay = (date: string) => {
+    onDateFromChange(date);
+    onDateToChange(date);
+  };
+
+  const applyPreset = (preset: DayPreset) => {
+    if (preset === 'today') pickDay(today);
+    else if (preset === 'yesterday') pickDay(yesterday);
+    else if (preset === 'week') {
+      onDateFromChange(weekStart);
+      onDateToChange(today);
+    } else {
+      onDateFromChange('');
+      onDateToChange('');
+    }
+  };
+
+  const activePreset: DayPreset | null =
+    !dateFrom && !dateTo ? 'all'
+      : dateFrom === today && dateTo === today ? 'today'
+        : dateFrom === yesterday && dateTo === yesterday ? 'yesterday'
+          : dateFrom === weekStart && dateTo === today ? 'week'
+            : null;
+
+  /*
+   * The dates in words, so the table says which day it is showing even when the inputs are
+   * scrolled out of view. The From / To inputs hold the range; this is the same state
+   * spelled out.
+   */
+  const rangePhrase =
+    dateFrom && dateTo
+      ? dateFrom === dateTo
+        ? `on ${formatDay(dateFrom)}`
+        : `between ${formatDay(dateFrom)} and ${formatDay(dateTo)}`
+      : dateFrom
+        ? `from ${formatDay(dateFrom)} onwards`
+        : dateTo
+          ? `up to ${formatDay(dateTo)}`
+          : '';
+
+  const rangeLabel = rangePhrase ? `Calls ${rangePhrase}` : 'All calls';
 
   const totalDuration = filteredLogs.reduce((sum, l) => sum + (l.duration_seconds || 0), 0);
   const answeredCount = filteredLogs.filter((l) => l.status === 'answered' || l.status === 'completed').length;
@@ -272,9 +362,44 @@ function CallsPageContent({
 
       {/* Call History */}
       <div className="mt-8">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-foreground">Call History</h2>
-          <div className="flex items-center gap-2">
+        {/*
+          Picking a single day is the usual job here, so it gets a control of its own: it
+          sets both ends of the range, which is what "the calls that happened on this date"
+          means. From and To stay for a span, and both drive the same state, so the table
+          and the counts below can never disagree with the controls.
+        */}
+        <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">Call History</h2>
+            <p className="text-xs text-muted mt-0.5">{rangeLabel}</p>
+          </div>
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="flex items-center gap-1.5">
+              <label htmlFor="call-history-date" className="text-xs text-muted">Date</label>
+              <input
+                id="call-history-date"
+                type="date"
+                value={dateFrom === dateTo ? dateFrom : ''}
+                onChange={(e) => pickDay(e.target.value)}
+                className="bg-card border border-border rounded-lg px-2 py-1 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+            </div>
+            <div className="flex items-center gap-1">
+              {DAY_PRESETS.map((preset) => (
+                <button
+                  key={preset.key}
+                  type="button"
+                  onClick={() => applyPreset(preset.key)}
+                  className={`text-xs px-2 py-1 rounded-lg border transition ${
+                    activePreset === preset.key
+                      ? 'bg-primary/20 text-accent border-primary/40'
+                      : 'text-muted border-border hover:text-foreground hover:bg-card'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
             <div className="flex items-center gap-1.5">
               <label className="text-xs text-muted">From</label>
               <input
@@ -305,7 +430,7 @@ function CallsPageContent({
         </div>
 
         <div className="flex items-center gap-4 mb-3 text-xs text-muted">
-          <span>{filteredLogs.length} calls</span>
+          <span>{filteredLogs.length} call{filteredLogs.length !== 1 ? 's' : ''}</span>
           <span>{answeredCount} answered</span>
           <span>{Math.floor(totalDuration / 60)}m {totalDuration % 60}s total</span>
         </div>
@@ -365,7 +490,18 @@ function CallsPageContent({
           {filteredLogs.length === 0 && (
             <div className="text-center py-12">
               <Phone className="w-12 h-12 text-muted mx-auto mb-3" />
-              <p className="text-muted">No calls found for this caller and date range.</p>
+              <p className="text-muted">
+                No calls found{rangePhrase ? ` ${rangePhrase}` : ''}
+                {selectedProfile ? ' for this caller' : ''}.
+              </p>
+              {rangePhrase && (
+                <button
+                  onClick={() => { onDateFromChange(''); onDateToChange(''); }}
+                  className="mt-3 text-xs text-muted hover:text-foreground transition"
+                >
+                  Show all calls
+                </button>
+              )}
             </div>
           )}
         </div>
