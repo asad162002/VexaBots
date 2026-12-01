@@ -14,12 +14,18 @@ import BulkActions from '@/components/bulk-actions';
 import { useBulkSelection } from '@/hooks/use-bulk-selection';
 import LeadFilters from '@/components/leads/LeadFilters';
 import LeadCard from '@/components/leads/LeadCard';
+import Pagination from '@/components/ui/pagination';
+
+/** Rows read per page. The list is read a page at a time rather than capped at 100. */
+const PAGE_SIZE = 100;
 
 export default function DashboardPage() {
   const { user } = useAuth();
   const router = useRouter();
   const [leads, setLeads] = useState<Lead[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [statusFilter, setStatusFilter] = useState<LeadStatus | 'all'>('all');
   const [sourceFilter, setSourceFilter] = useState<LeadSource | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -43,7 +49,10 @@ export default function DashboardPage() {
   }, [searchQuery]);
 
   useEffect(() => {
-    fetchLeads();
+    // A filter or sort change is a different result set, so it is read from page 1: the
+    // page the user was on may not exist in the new set. The page number is applied when
+    // the results land, inside fetchLeads, so nothing here sets state on the way in.
+    fetchLeads(1);
     fetchProfiles();
     fetchCategories();
     fetchFollowUpReminders();
@@ -187,7 +196,8 @@ export default function DashboardPage() {
     fetchLeads();
   };
 
-  const fetchLeads = async () => {
+  const fetchLeads = async (targetPage?: number) => {
+    const pageToLoad = targetPage ?? page;
     setLoading(true);
     const { data: currentProfile } = await supabase
       .from('profiles')
@@ -199,7 +209,8 @@ export default function DashboardPage() {
 
     let query = supabase
       .from('leads')
-      .select('*')
+      // exact count, so the page control can say how many rows match the filters.
+      .select('*', { count: 'exact' })
       .is('deleted_at', null)
       .order(
         sortBy === 'icp_high'
@@ -239,13 +250,32 @@ export default function DashboardPage() {
       );
     }
 
-    const { data, error } = await query.limit(100);
+    const from = (pageToLoad - 1) * PAGE_SIZE;
+    const { data, error, count } = await query.range(from, from + PAGE_SIZE - 1);
 
     if (error) {
       console.error('Error fetching leads:', error);
+      setLoading(false);
+      return;
     }
 
-    setLeads(data ?? []);
+    const rows = data ?? [];
+
+    /*
+     * Archiving the last rows of the last page empties it while the leads before it still
+     * exist, so step back a page rather than showing "No leads found" over a full table.
+     */
+    if (rows.length === 0 && pageToLoad > 1) {
+      const lastPage = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
+      const fallback = Math.min(pageToLoad - 1, lastPage);
+      setPage(fallback);
+      await fetchLeads(fallback);
+      return;
+    }
+
+    setPage(pageToLoad);
+    setTotal(count ?? 0);
+    setLeads(rows);
     setLoading(false);
   };
 
@@ -274,11 +304,12 @@ export default function DashboardPage() {
         <div>
           <h1 className="text-2xl font-bold text-foreground">Leads</h1>
           <p className="text-sm text-muted mt-0.5">
-            {leads.length} total lead{leads.length !== 1 ? 's' : ''}
+            {total} lead{total !== 1 ? 's' : ''}
+            {total > PAGE_SIZE ? `, page ${page} of ${Math.ceil(total / PAGE_SIZE)}` : ''}
           </p>
         </div>
         <button
-          onClick={fetchLeads}
+          onClick={() => fetchLeads()}
           className="bg-border hover:bg-[#52525b] text-foreground text-sm font-medium rounded-lg px-4 py-2 transition flex items-center gap-2"
         >
           <RefreshIcon />
@@ -371,6 +402,24 @@ export default function DashboardPage() {
             />
           ))}
         </div>
+      )}
+
+      {/*
+        Paging. A page change clears the selection, so a bulk action can only ever cover
+        rows that are on screen, which is what the "selected on this page" label promises.
+      */}
+      {!loading && (
+        <Pagination
+          page={page}
+          pageSize={PAGE_SIZE}
+          total={total}
+          itemLabel="leads"
+          onPageChange={(next) => {
+            deselectAll();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            fetchLeads(next);
+          }}
+        />
       )}
 
       {/* Bulk Actions Component */}

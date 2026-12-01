@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Search, Filter, Users, Mail, ExternalLink, Copy, Shield, Trash2, Phone } from 'lucide-react';
 import Spinner from '@/components/ui/spinner';
+import Pagination from '@/components/ui/pagination';
 import { useAuth } from '@/lib/auth-context';
 import { useBulkSelection } from '@/hooks/use-bulk-selection';
 import { recordAssignment } from '@/lib/record-assignment';
@@ -31,7 +32,8 @@ const SOURCE_OPTIONS: { value: string; label: string }[] = [
   { value: 'apollo_enrichment', label: 'Apollo Enrichment' },
 ];
 
-const PAGE_SIZE = 50;
+/** Rows read per page. The list is read a page at a time rather than scrolled endlessly. */
+const PAGE_SIZE = 100;
 
 export default function LinkedinLeadsPage() {
   const router = useRouter();
@@ -40,10 +42,13 @@ export default function LinkedinLeadsPage() {
   const [loadingRole, setLoadingRole] = useState(true);
   const [leads, setLeads] = useState<LinkedInLead[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [sourceFilter, setSourceFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  // The search term the query actually runs on. Search is a database filter now, so one
+  // page of rows is matched against the whole table instead of only what is loaded.
+  const [searchDebounce, setSearchDebounce] = useState('');
   const [emailFilter, setEmailFilter] = useState<'all' | 'verified' | 'not_found'>('all');
   const [copiedValue, setCopiedValue] = useState<string | null>(null);
   const [assigning, setAssigning] = useState(false);
@@ -51,9 +56,6 @@ export default function LinkedinLeadsPage() {
   const [assignQuantity, setAssignQuantity] = useState('');
   const [assignNotes, setAssignNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
-
-  const observer = useRef<IntersectionObserver | null>(null);
-  const lastLeadRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const checkRole = async () => {
@@ -72,20 +74,22 @@ export default function LinkedinLeadsPage() {
     checkRole();
   }, [user]);
 
-  const fetchLeads = useCallback(async (offset = 0) => {
-    if (offset === 0) {
-      setLoading(true);
-    } else {
-      setLoadingMore(true);
-    }
+  /*
+   * One page of contacts, read straight from the database.
+   *
+   * The page number is an argument rather than read from state, so the effect below is the
+   * only thing that starts a request: nothing here calls itself, which is what keeps a
+   * paged list from looping.
+   */
+  const fetchLeads = useCallback(async (pageToLoad: number) => {
+    setLoading(true);
 
     try {
       let query = supabase
         .from('linkedin_leads')
         .select('*', { count: 'exact' })
         .is('deleted_at', null)
-        .order('created_at', { ascending: false })
-        .range(offset, offset + PAGE_SIZE - 1);
+        .order('created_at', { ascending: false });
 
       // A member sees a contact when it was assigned to them, or when it belongs to
       // a business they were assigned. Assignment used to work only through the
@@ -118,81 +122,69 @@ export default function LinkedinLeadsPage() {
         query = query.or('email.is.null,email.eq.');
       }
 
-      const { data, error, count } = await query;
+      /*
+       * The search term is a database filter, not a filter over the loaded rows: with the
+       * list paged, filtering in the browser would search the 100 contacts on screen and
+       * call every other contact a miss.
+       */
+      const q = searchDebounce.trim();
+      if (q) {
+        // Commas and parentheses separate the OR terms, so they cannot be searched for.
+        const safe = q.replace(/[%,()]/g, '');
+        if (safe) {
+          query = query.or(
+            `lead_name.ilike.*${safe}*,email.ilike.*${safe}*,phone.ilike.*${safe}*,title.ilike.*${safe}*,linkedin_url.ilike.*${safe}*,source.ilike.*${safe}*`
+          );
+        }
+      }
+
+      const from = (pageToLoad - 1) * PAGE_SIZE;
+      const { data, error, count } = await query.range(from, from + PAGE_SIZE - 1);
 
       if (error) {
         console.error('Error fetching linkedin leads:', error);
-      } else {
-        if (offset === 0) {
-          setLeads(data ?? []);
-        } else {
-          setLeads((prev) => [...prev, ...(data ?? [])]);
-        }
-        setHasMore(data ? data.length === PAGE_SIZE : false);
+        return;
       }
+
+      const rows = (data ?? []) as LinkedInLead[];
+      const nextTotal = count ?? 0;
+
+      /*
+       * Archiving the last rows of the final page leaves the stored page past the end of
+       * the result set. Setting the page is enough: the effect below owns the request and
+       * fetches the clamped page for us.
+       */
+      const lastPage = Math.max(1, Math.ceil(nextTotal / PAGE_SIZE));
+      if (rows.length === 0 && pageToLoad > lastPage) {
+        setPage(lastPage);
+        return;
+      }
+
+      setTotal(nextTotal);
+      setLeads(rows);
     } finally {
       setLoading(false);
-      setLoadingMore(false);
     }
-  }, [sourceFilter, emailFilter, isAdmin, user]);
+  }, [sourceFilter, emailFilter, searchDebounce, isAdmin, user]);
 
-  const loadMore = useCallback(() => {
-    if (loadingMore || !hasMore) return;
-    fetchLeads(leads.length);
-  }, [loadingMore, hasMore, leads.length, fetchLeads]);
-
-  // Set up intersection observer for infinite scroll
+  // Typing in the search box: the query runs on the settled term.
   useEffect(() => {
-    if (observer.current) {
-      observer.current.disconnect();
-    }
+    const timer = setTimeout(() => setSearchDebounce(searchQuery), 400);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
-    observer.current = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting && hasMore && !loadingMore) {
-        loadMore();
-      }
-    }, { root: null, rootMargin: '100px', threshold: 0 });
-
-    if (lastLeadRef.current) {
-      observer.current.observe(lastLeadRef.current);
-    }
-
-    return () => {
-      if (observer.current) {
-        observer.current.disconnect();
-      }
-    };
-  }, [loadMore]);
-
+  // The single request driver: the page in state, with the current filters.
   useEffect(() => {
     if (loadingRole) return;
-    setLeads([]);
-    setHasMore(true);
-    fetchLeads(0);
-  }, [sourceFilter, emailFilter, isAdmin, loadingRole, fetchLeads]);
+    fetchLeads(page);
+  }, [page, loadingRole, fetchLeads]);
 
-  // Filter leads client-side for search
-  const filteredLeads = leads.filter((lead) => {
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      return (
-        lead.lead_name?.toLowerCase().includes(q) ||
-        lead.email?.toLowerCase().includes(q) ||
-        lead.phone?.toLowerCase().includes(q) ||
-        lead.title?.toLowerCase().includes(q) ||
-        lead.linkedin_url?.toLowerCase().includes(q) ||
-        lead.source?.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
-
-  const bulk = useBulkSelection<LinkedInLead>(filteredLeads);
+  const bulk = useBulkSelection<LinkedInLead>(leads);
   const { selectedIds, toggleItem, selectAllMatching, deselectAll, isSelected } = bulk;
 
-  // Selecting every lead rather than just the rows already rendered. The list
-  // loads 50 at a time via infinite scroll, so "select all" has to go back to
-  // the database or it silently covers only the first page.
+  // Selecting every lead rather than just the rows already rendered. The list is read a
+  // page at a time, so "select all" has to go back to the database or it silently covers
+  // only the page on screen.
   const [selectAllMode, setSelectAllMode] = useState(false);
 
   const fetchAllMatchingIds = async (): Promise<string[]> => {
@@ -227,6 +219,15 @@ export default function LinkedinLeadsPage() {
       query = query.or('email.is.null,email.eq.');
     }
 
+    // The same search the list runs, so "select all" covers the results the filters
+    // describe rather than a wider set the user never saw.
+    const safe = searchDebounce.trim().replace(/[%,()]/g, '');
+    if (safe) {
+      query = query.or(
+        `lead_name.ilike.*${safe}*,email.ilike.*${safe}*,phone.ilike.*${safe}*,title.ilike.*${safe}*,linkedin_url.ilike.*${safe}*,source.ilike.*${safe}*`
+      );
+    }
+
     const { data, error } = await query;
     if (error) {
       console.error('Failed to load all matching ids:', error);
@@ -242,12 +243,9 @@ export default function LinkedinLeadsPage() {
       return;
     }
 
-    // Search is applied in the browser after the query, so honour it here too
-    // rather than selecting rows the user would not see.
-    const q = searchQuery.toLowerCase().trim();
-    const ids = q
-      ? filteredLeads.map((lead) => lead.id)
-      : await fetchAllMatchingIds();
+    // Search is part of the query now, so "select all" covers exactly the results the
+    // filters describe, wherever they sit in the table.
+    const ids = await fetchAllMatchingIds();
 
     if (ids.length > 0) {
       selectAllMatching(ids);
@@ -255,12 +253,16 @@ export default function LinkedinLeadsPage() {
     }
   };
 
-  // A different filter means a different set of rows, so any selection from the
-  // previous one would be invisible but still counted.
+  /*
+   * A different filter, search term or page is a different set of rows, so the list goes
+   * back to page 1 and any selection from the previous set is dropped rather than left
+   * invisible but still counted.
+   */
   useEffect(() => {
+    setPage(1);
     setSelectAllMode(false);
     deselectAll();
-  }, [searchQuery, sourceFilter, emailFilter, isAdmin, deselectAll]);
+  }, [searchDebounce, sourceFilter, emailFilter, isAdmin, deselectAll]);
 
   const copyToClipboard = (value: string) => {
     navigator.clipboard.writeText(value);
@@ -448,7 +450,8 @@ export default function LinkedinLeadsPage() {
       {/* Results summary */}
       <div className="flex items-center justify-between mb-4">
         <p className="text-sm text-muted">
-          {filteredLeads.length} leads found
+          {total} lead{total !== 1 ? 's' : ''} found
+          {total > PAGE_SIZE ? `, page ${page} of ${Math.ceil(total / PAGE_SIZE)}` : ''}
         </p>
       </div>
 
@@ -552,7 +555,7 @@ export default function LinkedinLeadsPage() {
       )}
 
       {/* Leads list */}
-      {filteredLeads.length === 0 && !loading ? (
+      {leads.length === 0 && !loading ? (
         <div className="text-center py-12">
           <Users className="w-8 h-8 text-muted mx-auto mb-3" />
           <p className="text-muted">No leads found</p>
@@ -562,7 +565,7 @@ export default function LinkedinLeadsPage() {
         </div>
       ) : (
         <div className="space-y-2">
-          {filteredLeads.length > 0 && (
+          {leads.length > 0 && (
             <div className="flex items-center justify-between gap-3 bg-secondary border border-border rounded-xl px-4 py-2.5 mb-3">
               <label className="flex items-center gap-2.5 cursor-pointer select-none">
                 <input
@@ -575,7 +578,7 @@ export default function LinkedinLeadsPage() {
                   Select all leads
                 </span>
                 <span className="text-xs text-muted">
-                  ({filteredLeads.length} shown{selectAllMode ? `, ${selectedIds.size} selected` : ''})
+                  ({leads.length} on this page{selectAllMode ? `, ${selectedIds.size} selected` : ''})
                 </span>
               </label>
               {selectedIds.size > 0 && (
@@ -588,14 +591,10 @@ export default function LinkedinLeadsPage() {
               )}
             </div>
           )}
-          {filteredLeads.map((lead, index) => {
-            const isLast = index === filteredLeads.length - 1;
-            const showObserver = isLast && filteredLeads.length > 0;
-
+          {leads.map((lead) => {
             return (
               <div
                 key={lead.id}
-                ref={showObserver ? lastLeadRef : null}
                 className="bg-secondary border border-border rounded-xl p-4 hover:border-primary/50 hover:shadow-lg transition group"
               >
                 <div className="flex items-start justify-between gap-4">
@@ -695,12 +694,21 @@ export default function LinkedinLeadsPage() {
         </div>
       )}
 
-      {/* Loading more indicator */}
-      {loadingMore && (
-        <div className="text-center py-6 text-muted flex items-center justify-center gap-3">
-          <Spinner size="sm" />
-          <span>Loading more leads...</span>
-        </div>
+      {/* Paging. A page change clears the selection, so a bulk action can only ever cover
+          rows that are on screen. */}
+      {!loading && (
+        <Pagination
+          page={page}
+          pageSize={PAGE_SIZE}
+          total={total}
+          itemLabel="contacts"
+          onPageChange={(next) => {
+            setSelectAllMode(false);
+            deselectAll();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            setPage(next);
+          }}
+        />
       )}
     </div>
   );
