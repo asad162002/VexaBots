@@ -29,7 +29,93 @@ export interface MemberStats {
   leads_by_status: Record<LeadStatus, number>;
   total_leads: number;
   funnel: ConversionFunnel;
+  /**
+   * Contacts from `linkedin_leads` assigned to this member. Kept out of
+   * `leads_assigned` because those contacts have no status column, so adding them
+   * there would inflate the denominator of every funnel percentage.
+   */
+  linkedin_assigned: number;
 }
+
+/**
+ * A contact from `linkedin_leads`.
+ *
+ * The table has no `status` column, which is why LinkedIn contacts never appear in
+ * the status funnel: the only record of what happened on a call is the activity row
+ * written by `log_call_outcome`.
+ */
+export interface LinkedInContact {
+  id: string;
+  lead_name: string | null;
+  title: string | null;
+  email: string | null;
+  email_status: string | null;
+  phone: string | null;
+  source: string | null;
+  assigned_to: string | null;
+  assigned_at: string | null;
+  created_at: string;
+}
+
+export interface CountedBucket {
+  label: string;
+  count: number;
+  percentage: number;
+}
+
+export interface LinkedInSummary {
+  total: number;
+  assigned: number;
+  withEmail: number;
+  withPhone: number;
+  sources: CountedBucket[];
+  outcomes: CountedBucket[];
+}
+
+/** Grouping used for the LinkedIn cohort in the source distribution. */
+export const LINKEDIN_COHORT_LABEL = 'LinkedIn contacts';
+
+const toBuckets = (counts: Record<string, number>, total: number): CountedBucket[] =>
+  Object.entries(counts)
+    .map(([label, count]) => ({
+      label,
+      count,
+      percentage: total > 0 ? Math.round((count / total) * 100) : 0,
+    }))
+    .sort((a, b) => b.count - a.count);
+
+export const computeLinkedInSummary = (
+  contacts: LinkedInContact[],
+  callOutcomes: string[] = [],
+): LinkedInSummary => {
+  const sourceCounts: Record<string, number> = {};
+  const outcomeCounts: Record<string, number> = {};
+  let assigned = 0;
+  let withEmail = 0;
+  let withPhone = 0;
+
+  contacts.forEach((contact) => {
+    if (contact.assigned_to) assigned += 1;
+    if (contact.email?.trim()) withEmail += 1;
+    if (contact.phone?.trim()) withPhone += 1;
+    const key = contact.source?.trim() || 'unknown';
+    sourceCounts[key] = (sourceCounts[key] || 0) + 1;
+  });
+
+  callOutcomes.forEach((label) => {
+    const key = label?.trim() || 'No outcome recorded';
+    outcomeCounts[key] = (outcomeCounts[key] || 0) + 1;
+  });
+
+  return {
+    total: contacts.length,
+    assigned,
+    withEmail,
+    withPhone,
+    sources: toBuckets(sourceCounts, contacts.length),
+    outcomes: toBuckets(outcomeCounts, callOutcomes.length),
+  };
+};
 
 export interface StatusDistribution {
   status: LeadStatus;

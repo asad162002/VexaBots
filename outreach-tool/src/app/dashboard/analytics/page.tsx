@@ -8,11 +8,13 @@ import AnalyticsHeader from '@/components/dashboard/AnalyticsHeader';
 import TeamPerformanceCard from '@/components/dashboard/TeamPerformanceCard';
 import TeamConversionFunnel from '@/components/dashboard/TeamConversionFunnel';
 import MemberFunnel from '@/components/dashboard/MemberFunnel';
+import LinkedInContactsCard from '@/components/dashboard/LinkedInContactsCard';
 import ActivityLogList from '@/components/dashboard/ActivityLogList';
 import {
   type MemberStats, type ConversionFunnel, type StatusDistribution,
   type SourceDistribution, type LeadWithDetails, type ActivityEntry,
-  computeFunnel, EMPTY_STATUS,
+  type LinkedInContact, type LinkedInSummary,
+  computeFunnel, computeLinkedInSummary, LINKEDIN_COHORT_LABEL, EMPTY_STATUS,
 } from '@/components/dashboard/analytics-types';
 import { BarChart3 } from 'lucide-react';
 
@@ -24,6 +26,7 @@ export default function AnalyticsPage() {
   const [activityLog, setActivityLog] = useState<ActivityEntry[]>([]);
   const [leadsReceivedLog, setLeadsReceivedLog] = useState<ActivityEntry[]>([]);
   const [personalFunnel, setPersonalFunnel] = useState<ConversionFunnel | null>(null);
+  const [linkedinSummary, setLinkedinSummary] = useState<LinkedInSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [dateFilter, setDateFilter] = useState<string>('all');
@@ -43,7 +46,12 @@ export default function AnalyticsPage() {
 
       let leadsQuery = supabase
         .from('leads')
-        .select('id, title, status, source, category_name, assigned_to, assigned_at, assigned_by, updated_at');
+        .select('id, title, status, source, category_name, assigned_to, assigned_at, assigned_by, updated_at')
+        // Archived leads are not part of the book any more. Every other page filters
+        // them out (My Queue, Follow-ups, LinkedIn Leads, the dashboard); this tab was
+        // the last one still counting them, which also left it disagreeing with the
+        // LinkedIn query below, which has always excluded its archived rows.
+        .is('deleted_at', null);
 
       if (!isAdmin && user?.id) {
         leadsQuery = leadsQuery.eq('assigned_to', user.id);
@@ -65,6 +73,54 @@ export default function AnalyticsPage() {
 
       const { data: leads, error: leadsError } = await leadsQuery;
       if (leadsError) throw leadsError;
+
+      /*
+       * LinkedIn contacts live in their own table, so the `leads` query above never
+       * returns them. That is why this tab only ever showed Google Maps numbers. They
+       * are counted as their own cohort rather than merged into the status figures,
+       * because `linkedin_leads` has no `status` column to merge on.
+       */
+      let linkedinQuery = supabase
+        .from('linkedin_leads')
+        .select('id, lead_name, title, email, email_status, phone, source, assigned_to, assigned_at, created_at')
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false });
+
+      // A member sees the contacts that are theirs, by the same rule the LinkedIn Leads
+      // page applies: the contact is assigned to them.
+      if (!isAdmin && user?.id) {
+        linkedinQuery = linkedinQuery.eq('assigned_to', user.id);
+      }
+      if (pastDate) {
+        linkedinQuery = linkedinQuery.gte('assigned_at', pastDate.toISOString());
+      }
+
+      const { data: linkedinContacts, error: linkedinError } = await linkedinQuery;
+      if (linkedinError) throw linkedinError;
+
+      const contacts = (linkedinContacts ?? []) as unknown as LinkedInContact[];
+
+      /*
+       * What happened on a LinkedIn contact is only in the call log: the outcome RPC
+       * writes the result onto the activity row instead of a status onto the contact.
+       */
+      let outcomesQuery = supabase
+        .from('lead_activities')
+        .select('content')
+        .eq('lead_table', 'linkedin_leads')
+        .eq('activity_type', 'call');
+      if (pastDate) {
+        outcomesQuery = outcomesQuery.gte('created_at', pastDate.toISOString());
+      }
+      const { data: linkedinActivities, error: linkedinActivityError } = await outcomesQuery;
+      if (linkedinActivityError) {
+        console.error('Error fetching LinkedIn call outcomes:', linkedinActivityError.message);
+      }
+
+      const callOutcomes = (linkedinActivities ?? [])
+        .map((row) => (row as { content: string | null }).content ?? '');
+
+      setLinkedinSummary(computeLinkedInSummary(contacts, callOutcomes));
 
       // Fetch activity log. lead_id or linkedin_lead_id is set depending on
       // which table the assignment targeted.
@@ -162,6 +218,7 @@ export default function AnalyticsPage() {
             leads_by_status: { ...EMPTY_STATUS },
             total_leads: 0,
             funnel: { total: 0, new: 0, contacted: 0, interested: 0, send_info: 0, meeting_booked: 0, dead: 0, not_interested: 0 },
+            linkedin_assigned: 0,
           };
         });
 
@@ -177,11 +234,24 @@ export default function AnalyticsPage() {
           }
         });
 
+        // LinkedIn contacts a member is holding. Counted on the card but kept out of
+        // `leads_assigned`, whose funnel denominator only means something for leads
+        // that carry a status.
+        contacts.forEach((contact) => {
+          if (contact.assigned_to && memberMap[contact.assigned_to]) {
+            memberMap[contact.assigned_to].linkedin_assigned += 1;
+          }
+        });
+
         Object.keys(memberMap).forEach((id) => {
           memberMap[id].funnel = computeFunnel(memberLeads[id] || []);
         });
 
-        const memberArray = Object.values(memberMap).sort((a, b) => b.leads_assigned - a.leads_assigned);
+        // Sorted by everything the member holds, so a caller whose book is LinkedIn
+        // contacts does not sink to the bottom of the team list.
+        const memberArray = Object.values(memberMap).sort(
+          (a, b) => (b.leads_assigned + b.linkedin_assigned) - (a.leads_assigned + a.linkedin_assigned)
+        );
         setMemberStats(memberArray);
 
         const totalLeads = leads?.length || 1;
@@ -194,16 +264,27 @@ export default function AnalyticsPage() {
           }));
         setStatusDistribution(statusDist);
 
+        /*
+         * Sources from both lead tables, so the LinkedIn contacts are visible next to
+         * the Google Maps leads. The contacts are grouped under one label rather than
+         * split by their own `source` column: that column holds import tags ("Cold",
+         * "apollo_enrichment") which describe how the contact was collected, not which
+         * pipeline it belongs to.
+         */
         const sourceCounts: Record<string, number> = {};
         (leads || []).forEach((lead) => {
           const src = lead.source || 'unknown';
           sourceCounts[src] = (sourceCounts[src] || 0) + 1;
         });
+        if (contacts.length > 0) {
+          sourceCounts[LINKEDIN_COHORT_LABEL] = contacts.length;
+        }
+        const sourceTotal = (leads?.length || 0) + contacts.length;
         const sourceDist: SourceDistribution[] = Object.entries(sourceCounts)
           .map(([source, count]) => ({
             source,
             count,
-            percentage: totalLeads > 0 ? Math.round((count / totalLeads) * 100) : 0,
+            percentage: sourceTotal > 0 ? Math.round((count / sourceTotal) * 100) : 0,
           }))
           .sort((a, b) => b.count - a.count);
         setSourceDistribution(sourceDist);
@@ -252,13 +333,19 @@ export default function AnalyticsPage() {
     );
   }
 
+  // What the tab is reporting on across both lead tables, so the header count matches
+  // the sections below rather than describing the Google Maps table alone.
+  const statusTrackedLeads = isAdmin
+    ? memberStats.reduce((sum, m) => sum + m.leads_assigned, 0)
+    : (personalFunnel?.total || 0);
+
   return (
     <div className="space-y-8">
       <AnalyticsHeader
         isAdmin={isAdmin}
         dateFilter={dateFilter}
         setDateFilter={setDateFilter}
-        leadsCount={memberStats.reduce((sum, m) => sum + m.leads_assigned, 0) || (personalFunnel?.total || 0)}
+        leadsCount={statusTrackedLeads + (linkedinSummary?.total || 0)}
       />
 
       {/* Team Performance Cards */}
@@ -319,6 +406,12 @@ export default function AnalyticsPage() {
             />
           )}
         />
+      )}
+
+      {/* LinkedIn Contacts. Its own section because these contacts have no status, so
+          they cannot be folded into the funnel or the status distribution above. */}
+      {linkedinSummary && linkedinSummary.total > 0 && (
+        <LinkedInContactsCard summary={linkedinSummary} isAdmin={isAdmin} />
       )}
 
       {/* Activity Log */}

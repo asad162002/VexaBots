@@ -1,6 +1,6 @@
 import { type MemberStats, type LeadStatus, STATUS_LABELS_DISPLAY, STATUS_COLORS } from '@/components/dashboard/analytics-types';
 import type { ConversionFunnel } from '@/components/dashboard/analytics-types';
-import { Phone, Calendar } from 'lucide-react';
+import { Phone, Calendar, Users } from 'lucide-react';
 
 interface TeamPerformanceCardProps {
   member: MemberStats;
@@ -64,6 +64,19 @@ export default function TeamPerformanceCard({ member, allFunnelData }: TeamPerfo
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/*
+        LinkedIn contacts are counted apart from the status funnel above: `linkedin_leads`
+        has no status column, so they have no place in `leads_by_status` or the conversion
+        rate. Without this line a caller holding only LinkedIn contacts looked idle.
+      */}
+      {member.linkedin_assigned > 0 && (
+        <div className="mt-3 pt-3 border-t border-border flex items-center gap-1.5 text-xs text-muted">
+          <Users className="w-3.5 h-3.5" />
+          LinkedIn contacts
+          <span className="text-foreground font-medium">{member.linkedin_assigned}</span>
         </div>
       )}
     </div>
