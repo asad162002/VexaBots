@@ -23,11 +23,18 @@ test.describe('Member access restrictions', () => {
     await page.waitForURL('**/dashboard/my-queue');
   });
 
+  test('member is redirected from Call Recordings to My Queue', async ({ page }) => {
+    // The recordings page also carries the account's bill, and the routes behind it refuse
+    // a member on their own, so the redirect is the visible half of that.
+    await page.goto('http://localhost:3000/dashboard/recordings');
+    await page.waitForURL('**/dashboard/my-queue');
+  });
+
   test('member does not see admin-only sidebar links', async ({ page }) => {
     await page.goto('http://localhost:3000/dashboard/my-queue');
     await page.waitForTimeout(500);
 
-    for (const label of ['Assignment Log', 'Import CSV/JSON']) {
+    for (const label of ['Assignment Log', 'Import CSV/JSON', 'Call Dialer', 'Call Recordings']) {
       await expect(page.getByRole('link', { name: label })).toHaveCount(0);
     }
   });
