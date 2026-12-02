@@ -1,6 +1,6 @@
 'use client';
 
-import { Phone, PhoneOff, Mic, MicOff, PhoneIncoming } from 'lucide-react';
+import { Phone, PhoneOff, Mic, MicOff } from 'lucide-react';
 import { useCall } from '@/components/queue/CallProvider';
 
 // A call arriving on the shared number.
@@ -29,80 +29,58 @@ export default function IncomingCallBanner() {
   const clock = `${Math.floor(durationSeconds / 60)}:${String(durationSeconds % 60).padStart(2, '0')}`;
   const headline = incoming?.leadName || incoming?.from || 'Unknown number';
 
+  const ghostBtn =
+    'flex-1 flex items-center justify-center gap-2 rounded-[3px] px-3 py-2 text-[11.5px] border border-border bg-[var(--panel-3)] text-ink-2 hover:text-foreground hover:border-[var(--line-2)] transition';
+
   return (
-    <div
-      className="fixed bottom-6 right-6 z-50 w-[340px] rounded-xl border shadow-2xl"
-      style={{
-        background: '#13131a',
-        borderColor: answered ? 'rgba(34,197,94,0.35)' : 'rgba(113,112,255,0.35)',
-      }}
-    >
+    <div className="fixed bottom-10 right-6 z-50 w-[340px] rounded-[3px] border border-[var(--line-2)] bg-secondary">
       <div className="flex items-center gap-2 px-4 pt-3">
         <span
-          className="w-2 h-2 rounded-full"
-          style={{ background: answered ? '#22c55e' : '#7170ff' }}
+          className={`w-1.5 h-1.5 rounded-full ${answered ? 'bg-primary shadow-[0_0_8px_var(--lime)]' : 'bg-amber'}`}
         />
-        <span className="text-[11px] uppercase tracking-wide" style={{ color: answered ? '#22c55e' : '#7170ff' }}>
-          {answered ? `Inbound call ${clock}` : 'Incoming call'}
+        <span className={`text-[10px] uppercase tracking-[0.18em] ${answered ? 'text-primary' : 'text-amber'}`}>
+          {answered ? `inbound call ${clock}` : 'incoming call'}
         </span>
       </div>
 
       <div className="px-4 pt-2 pb-3">
-        <p className="text-base font-semibold truncate" style={{ color: '#e6e8eb' }}>
-          {headline}
-        </p>
-        {incoming?.leadName && (
-          <p className="text-xs mt-0.5" style={{ color: '#8a8f98' }}>{incoming.from}</p>
-        )}
+        <p className="text-[14px] font-bold truncate text-foreground">{headline}</p>
+        {incoming?.leadName && <p className="text-[11px] mt-0.5 text-ink-2">{incoming.from}</p>}
         {incoming?.lastCallerName && (
-          <p className="text-xs mt-1" style={{ color: '#8a8f98' }}>
-            Last called by {incoming.lastCallerName}
-          </p>
+          <p className="text-[11px] mt-1 text-ink-2">last called by {incoming.lastCallerName}</p>
         )}
         {!incoming?.lastCallerName && incoming?.ownerName && (
-          <p className="text-xs mt-1" style={{ color: '#8a8f98' }}>
-            Owner: {incoming.ownerName}
-          </p>
+          <p className="text-[11px] mt-1 text-ink-2">owner: {incoming.ownerName}</p>
         )}
       </div>
 
       <div className="flex gap-2 px-4 pb-4">
         {answered ? (
           <>
-            <button
-              onClick={toggleMute}
-              className="flex-1 flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium border transition"
-              style={{ color: '#d0d6e0', borderColor: '#2a2a36', background: '#1a1a23' }}
-            >
-              {isMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-              {isMuted ? 'Unmute' : 'Mute'}
+            <button onClick={toggleMute} className={ghostBtn}>
+              {isMuted ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+              {isMuted ? 'unmute' : 'mute'}
             </button>
             <button
               onClick={endCall}
-              className="flex-1 flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition"
-              style={{ background: '#dc2626', color: '#ffffff' }}
+              className="flex-1 flex items-center justify-center gap-2 rounded-[3px] px-3 py-2 text-[11.5px] font-bold bg-red text-on-fill hover:brightness-110 transition"
             >
-              <PhoneOff className="w-4 h-4" />
-              End call
+              <PhoneOff className="w-3.5 h-3.5" />
+              end call
             </button>
           </>
         ) : (
           <>
-            <button
-              onClick={rejectIncoming}
-              className="flex-1 flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium border transition"
-              style={{ color: '#d0d6e0', borderColor: '#2a2a36', background: '#1a1a23' }}
-            >
-              <PhoneOff className="w-4 h-4" />
-              Reject
+            <button onClick={rejectIncoming} className={ghostBtn}>
+              <PhoneOff className="w-3.5 h-3.5" />
+              reject
             </button>
             <button
               onClick={answerIncoming}
-              className="flex-1 flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition"
-              style={{ background: '#16a34a', color: '#ffffff' }}
+              className="flex-1 flex items-center justify-center gap-2 rounded-[3px] px-3 py-2 text-[11.5px] font-bold bg-primary text-primary-foreground hover:brightness-110 transition"
             >
-              <Phone className="w-4 h-4" />
-              Answer
+              <Phone className="w-3.5 h-3.5" />
+              answer
             </button>
           </>
         )}

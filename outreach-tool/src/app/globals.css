@@ -1,23 +1,56 @@
 @import "tailwindcss";
 
+/*
+ * Vexabots Outreach - "Console" design system.
+ *
+ * A dark operations console: near-black ground, hairline rules, square corners,
+ * one signal colour (lime) that means "live / actionable", and monospace for
+ * everything because the operator reads numbers, phone numbers and ids all day.
+ *
+ * The semantic names below (--background, --secondary, --muted, --primary ...)
+ * are the ones the app already uses, remapped onto the console palette, so every
+ * existing utility class re-skins without touching component logic.
+ */
+
 :root {
-  --background: #08090a;
-  --foreground: #f7f8f8;
-  --card: rgba(255,255,255,0.02);
-  --card-foreground: #f7f8f8;
-  --border: rgba(255,255,255,0.04);
-  --primary: #5e6ad2;
-  --primary-foreground: #ffffff;
-  --secondary: #191a1b;
-  --muted: #8a8f98;
-  --accent: #7170ff;
-  --accent-hover: #828fff;
-  --surface-2: #0f1011;
-  --surface-3: #191a1b;
-  --surface-4: #28282c;
-  --text-secondary: #d0d6e0;
-  --text-tertiary: #8a8f98;
-  --text-quaternary: #62666d;
+  /* raw console palette */
+  --ground: #050607;
+  --panel: #0a0c0d;
+  --panel-2: #0e1113;
+  --panel-3: #16191b;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-2: rgba(255, 255, 255, 0.17);
+  --ink: #dfe4e2;
+  --ink-2: #8d968f;
+  --ink-3: #4e5652;
+  --lime: #c8f751;
+  --lime-dim: rgba(200, 247, 81, 0.14);
+  --amber: #f0b429;
+  --red: #f0564a;
+  --cyan: #5ad2e6;
+  --violet: #9c8ff0;
+  /* Ink for text sitting on a saturated fill (lime, violet, red, amber, cyan). */
+  --on-fill: #0a0d05;
+
+  /* semantic aliases the app already references */
+  --background: var(--ground);
+  --foreground: var(--ink);
+  --card: rgba(255, 255, 255, 0.02);
+  --card-foreground: var(--ink);
+  --border: var(--line);
+  --primary: var(--lime);
+  --primary-foreground: #0a0d05;
+  --secondary: var(--panel);
+  --muted: var(--ink-2);
+  --accent: var(--lime);
+  --accent-hover: #d8ff6b;
+  --surface-2: var(--panel);
+  --surface-3: var(--panel-2);
+  --surface-4: var(--panel-3);
+  --text-secondary: var(--ink-2);
+  --text-tertiary: var(--ink-3);
+  --text-quaternary: #3d443f;
+  --radius: 3px;
 }
 
 @theme inline {
@@ -31,30 +64,284 @@
   --color-secondary: var(--secondary);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-lime: var(--lime);
+  --color-amber: var(--amber);
+  --color-cyan: var(--cyan);
+  --color-red: var(--red);
+  --color-violet: var(--violet);
+  --color-on-fill: var(--on-fill);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 * {
   border-color: var(--border);
 }
 
-html, body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  font-feature-settings: "cv01", "ss03";
+html,
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
   -webkit-font-smoothing: antialiased;
+  font-variant-ligatures: none;
+  /* Tell the browser this page is already dark, so a forced-dark-mode extension or
+     Chrome's auto-dark does not recolour the fills and destroy the contrast. */
+  color-scheme: dark;
+}
+
+/* Square corners are the console tell; the app is full of rounded-* utilities. */
+@layer utilities {
+  .rounded-sm,
+  .rounded,
+  .rounded-md,
+  .rounded-lg,
+  .rounded-xl,
+  .rounded-2xl,
+  .rounded-3xl {
+    border-radius: 3px;
+  }
+  .shadow-sm,
+  .shadow,
+  .shadow-md,
+  .shadow-lg,
+  .shadow-xl,
+  .shadow-2xl {
+    box-shadow: none;
+  }
+}
+
+@layer components {
+  /* small uppercase label */
+  .eyebrow {
+    font-size: 9.5px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  /* flat hairline surface */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+  }
+  /* header strip for a panel: title on the left, quiet context on the right */
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .panel-foot {
+    padding: 10px 16px;
+    border-top: 1px solid var(--line);
+    font-size: 10.5px;
+    color: var(--ink-3);
+  }
+  /* column header for a ruled list */
+  .list-head {
+    padding: 8px 16px;
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+    font-size: 9.5px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  /* one record in a ruled list */
+  .list-row {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    transition: background-color 0.15s;
+  }
+  .list-row:hover {
+    background: var(--card);
+  }
+  .list-row:last-child {
+    border-bottom: 0;
+  }
+  /* form control in the console skin */
+  .field {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 8px 10px;
+    font-size: 12px;
+    font-family: inherit;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .field:focus {
+    border-color: var(--lime);
+  }
+  .field::placeholder {
+    color: var(--ink-3);
+  }
+  /* tinted inline note */
+  .note {
+    border-radius: 3px;
+    border: 1px solid;
+    padding: 10px 12px;
+    font-size: 11.5px;
+  }
+  /* keycap, for keyboard hints */
+  .key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    padding: 1px 5px;
+    border: 1px solid var(--line-2);
+    border-bottom-width: 2px;
+    border-radius: 3px;
+    color: var(--ink-2);
+    background: var(--panel-2);
+    font-size: 10.5px;
+  }
+  /* bracketed status token with a signal dot */
+  .tok {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+  .tok::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    flex: none;
+  }
+  .tok-live::before {
+    box-shadow: 0 0 7px currentColor;
+  }
 }
 
 /* Custom scrollbar */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #52525b; }
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line-2);
+  border-radius: 0;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-3);
+}
 
-*:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+*:focus-visible {
+  outline: 1px solid var(--lime);
+  outline-offset: 1px;
+}
 
-h1, h2, h3, h4 { font-weight: 510; letter-spacing: -0.02em; color: var(--foreground); }
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
 
-.font-semibold { font-weight: 590; }
-.font-medium { font-weight: 510; }
-.font-bold { font-weight: 590; }
+.font-semibold {
+  font-weight: 700;
+}
+.font-medium {
+  font-weight: 500;
+}
+.font-bold {
+  font-weight: 700;
+}
+
+/* Console ambient layer: diagonal beams, pulsing dot grid, scanlines, cursor glow. */
+.console-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.console-bg .beams {
+  position: absolute;
+  inset: -30%;
+  background: repeating-linear-gradient(
+    112deg,
+    transparent 0 150px,
+    rgba(200, 247, 81, 0.05) 150px 151.5px,
+    transparent 151.5px 320px
+  );
+  animation: console-beam 52s linear infinite;
+}
+.console-bg .dots {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(200, 247, 81, 0.55) 1px, transparent 1.5px);
+  background-size: 30px 30px;
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 40%, #000 5%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 40%, #000 5%, transparent 80%);
+  animation: console-pulse 14s ease-in-out infinite;
+}
+.console-bg .horizon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 340px;
+  background: radial-gradient(ellipse 70% 100% at 50% 0%, rgba(90, 210, 230, 0.09), transparent 70%);
+}
+.console-bg .scan {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px);
+  opacity: 0.5;
+  mix-blend-mode: multiply;
+}
+.console-bg .grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.console-bg .cursor {
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(200, 247, 81, 0.07), transparent 66%);
+  transition: opacity 0.3s;
+}
+@keyframes console-beam {
+  to {
+    transform: translate3d(-320px, 0, 0);
+  }
+}
+@keyframes console-pulse {
+  0%,
+  100% {
+    opacity: 0.09;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .console-bg {
+    display: none;
+  }
+}

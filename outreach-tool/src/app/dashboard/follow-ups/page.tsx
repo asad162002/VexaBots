@@ -32,9 +32,9 @@ type FollowUpRow = {
 };
 
 const STATE_BADGE: Record<string, string> = {
-  overdue: 'bg-red-500/10 text-red-400 border-red-500/30',
-  today: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/30',
-  upcoming: 'bg-[#191a1b] text-muted border-[rgba(255,255,255,0.06)]',
+  overdue: 'bg-red/10 text-red border-red/30',
+  today: 'bg-amber/10 text-amber border-amber/30',
+  upcoming: 'bg-[var(--panel-2)] text-muted border-[rgba(255,255,255,0.06)]',
 };
 
 export default function FollowUpsPage() {
@@ -181,43 +181,43 @@ export default function FollowUpsPage() {
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-4 mb-6">
+      <div className="mb-5 flex items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-foreground">Follow-ups</h1>
+          <div className="eyebrow">outreach / reminders</div>
+          <div className="flex items-center gap-2.5 mt-1">
+            <h1 className="text-[24px] font-bold text-foreground">follow-ups</h1>
             {isAdmin && (
-              <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-medium text-yellow-400 bg-yellow-500/10 border border-yellow-500/30 rounded-full">
-                Every caller
+              <span className="text-[10px] tracking-[0.14em] uppercase text-amber bg-amber/10 border border-amber/30 rounded-[3px] px-2 py-1">
+                every caller
               </span>
             )}
           </div>
-          <p className="text-sm text-muted mt-1.5">
+          <p className="text-[11.5px] text-ink-2 mt-1">
             {isAdmin
-              ? 'Every follow-up date set across the team, soonest first. Each caller sees their own here too.'
-              : 'The follow-up dates on the leads assigned to you, soonest first.'}
+              ? 'every follow-up date set across the team, soonest first'
+              : 'the follow-up dates on the leads assigned to you, soonest first'}
           </p>
         </div>
-        <Link href="/dashboard/my-queue" className="text-xs text-accent hover:underline shrink-0">
-          Back to My Queue
+        <Link
+          href="/dashboard/my-queue"
+          className="text-[11.5px] text-ink-2 hover:text-primary transition-colors shrink-0"
+        >
+          back to my queue
         </Link>
       </div>
 
-      {error && (
-        <div className="mb-4 p-3 bg-red-900/30 border border-red-500/30 rounded-xl text-sm text-red-400">
-          {error}
-        </div>
-      )}
+      {error && <div className="note mb-4 bg-red/10 border-red/30 text-red">{error}</div>}
 
-      <div className="flex flex-wrap items-center gap-2 mb-4">
-        <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-red-500/10 text-red-400 border border-red-500/30">
+      <div className="flex flex-wrap items-center gap-2 mb-3">
+        <span className="inline-flex items-center gap-1.5 text-[10.5px] tracking-[0.1em] uppercase px-2 py-1 rounded-[3px] bg-red/10 text-red border border-red/30">
           <CalendarClock className="w-3 h-3" />
           {counts.overdue} overdue
         </span>
-        <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-yellow-500/10 text-yellow-400 border border-yellow-500/30">
+        <span className="inline-flex items-center gap-1.5 text-[10.5px] tracking-[0.1em] uppercase px-2 py-1 rounded-[3px] bg-amber/10 text-amber border border-amber/30">
           <CalendarClock className="w-3 h-3" />
           {counts.today} due today
         </span>
-        <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-[#191a1b] text-muted border border-[rgba(255,255,255,0.06)]">
+        <span className="inline-flex items-center gap-1.5 text-[10.5px] tracking-[0.1em] uppercase px-2 py-1 rounded-[3px] bg-card text-ink-2 border border-border">
           <CalendarClock className="w-3 h-3" />
           {counts.upcoming} upcoming
         </span>
@@ -227,7 +227,7 @@ export default function FollowUpsPage() {
         <select
           value={stateFilter}
           onChange={(e) => setStateFilter(e.target.value as typeof stateFilter)}
-          className="bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
+          className="field w-[150px]"
         >
           <option value="all">Any date</option>
           <option value="overdue">Overdue</option>
@@ -239,7 +239,7 @@ export default function FollowUpsPage() {
           <select
             value={callerFilter}
             onChange={(e) => setCallerFilter(e.target.value)}
-            className="bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
+            className="field w-[170px]"
           >
             <option value="all">Every caller</option>
             {callerOptions.map((c) => (
@@ -253,61 +253,61 @@ export default function FollowUpsPage() {
       </div>
 
       {visible.length === 0 ? (
-        <div className="bg-[#0f1011] border border-[rgba(255,255,255,0.06)] rounded-xl p-6">
-          <p className="text-sm text-muted">
+        <div className="panel px-4 py-8">
+          <p className="text-[11.5px] text-ink-2">
             {rows.length === 0
-              ? 'No follow-up dates are set. A caller sets one after a call: pick "Call back", or type any date before saving.'
-              : 'Nothing matches those filters.'}
+              ? 'no follow-up dates are set. A caller sets one after a call: pick "call back", or type any date before saving.'
+              : 'nothing matches those filters.'}
           </p>
         </div>
       ) : (
-        <div className="bg-[#0f1011] border border-[rgba(255,255,255,0.06)] rounded-xl overflow-hidden">
-          <table className="w-full text-sm">
+        <div className="panel overflow-hidden">
+          <table className="w-full text-[11.5px]">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-muted">
-                <th className="px-4 py-3 font-medium">Lead</th>
-                {isAdmin && <th className="px-4 py-3 font-medium">Caller</th>}
-                <th className="px-4 py-3 font-medium">Follow-up</th>
-                <th className="px-4 py-3 font-medium">Notes</th>
-                <th className="px-4 py-3" />
+              <tr className="bg-card border-b border-border text-left">
+                <th className="px-4 py-2 eyebrow font-normal">lead</th>
+                {isAdmin && <th className="px-4 py-2 eyebrow font-normal">caller</th>}
+                <th className="px-4 py-2 eyebrow font-normal">follow-up</th>
+                <th className="px-4 py-2 eyebrow font-normal">notes</th>
+                <th className="px-4 py-2" />
               </tr>
             </thead>
             <tbody>
               {visible.map((row) => {
                 const state = followUpState(row.dueAt);
                 return (
-                  <tr key={row.key} className="border-t border-[rgba(255,255,255,0.06)]">
+                  <tr key={row.key} className="border-t border-border hover:bg-card transition-colors">
                     <td className="px-4 py-3">
-                      <div className="text-foreground font-medium truncate max-w-[220px]">{row.name}</div>
-                      <div className="text-[11px] text-muted truncate max-w-[220px]">
+                      <div className="text-foreground font-bold truncate max-w-[240px]">{row.name}</div>
+                      <div className="text-[11px] text-ink-2 truncate max-w-[240px]">
                         {row.role ? `${row.role} · ` : ''}
                         {row.phone || 'no phone'}
                         {' · '}
-                        {row.leadTable === 'linkedin_leads' ? 'LinkedIn' : 'Google Maps'}
+                        {row.leadTable === 'linkedin_leads' ? 'linkedin' : 'google maps'}
                       </div>
                     </td>
                     {isAdmin && (
-                      <td className="px-4 py-3 text-muted">
-                        {row.assignedTo ? callers[row.assignedTo] || 'Unknown caller' : 'Unassigned'}
+                      <td className="px-4 py-3 text-ink-2">
+                        {row.assignedTo ? callers[row.assignedTo] || 'unknown caller' : 'unassigned'}
                       </td>
                     )}
                     <td className="px-4 py-3">
                       <span
-                        className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full border ${STATE_BADGE[state]}`}
+                        className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[10.5px] tracking-[0.08em] uppercase px-2 py-1 rounded-[3px] border ${STATE_BADGE[state]}`}
                       >
                         <CalendarClock className="w-3 h-3" />
                         {followUpLabel(row.dueAt)}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-muted text-xs truncate max-w-[260px]">
+                    <td className="px-4 py-3 text-ink-3 text-[10.5px] truncate max-w-[260px]">
                       {row.notes || ''}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Link
                         href={leadHref(row)}
-                        className="inline-flex items-center gap-1 text-xs text-accent hover:underline"
+                        className="inline-flex items-center gap-1 text-[11px] text-ink-3 hover:text-primary transition-colors"
                       >
-                        Open
+                        open
                         <ExternalLink className="w-3 h-3" />
                       </Link>
                     </td>

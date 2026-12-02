@@ -120,11 +120,11 @@ export default function CostSummary({ charges, calls, profiles, windowLabel }: C
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
         {/* The lines Telnyx bills, which is why one call shows up more than once. */}
-        <section className="bg-secondary border border-border rounded-xl p-5">
+        <section className="panel p-5">
           <h3 className="text-sm font-semibold text-foreground mb-1">Cost by line</h3>
-          <p className="text-xs text-muted mb-4">One call is billed on several lines. This is the bill, {windowLabel}.</p>
+          <p className="text-[11px] text-ink-2 mb-4">One call is billed on several lines. This is the bill, {windowLabel}.</p>
           <div className="space-y-3">
-            {byLine.size === 0 && <p className="text-xs text-muted">Nothing synced for these dates yet.</p>}
+            {byLine.size === 0 && <p className="text-[11px] text-ink-2">Nothing synced for these dates yet.</p>}
             {Array.from(byLine.entries())
               .sort((a, b) => b[1].cost - a[1].cost)
               .map(([type, line]) => (
@@ -155,22 +155,22 @@ export default function CostSummary({ charges, calls, profiles, windowLabel }: C
         </section>
 
         {/* Cost per day, so a spike is visible without opening the invoice. */}
-        <section className="bg-secondary border border-border rounded-xl p-5">
+        <section className="panel p-5">
           <h3 className="text-sm font-semibold text-foreground mb-1">Cost per day</h3>
-          <p className="text-xs text-muted mb-4">Every line of every call, added up.</p>
+          <p className="text-[11px] text-ink-2 mb-4">Every line of every call, added up.</p>
           {days.length === 0 ? (
-            <p className="text-xs text-muted">Nothing synced for these dates yet.</p>
+            <p className="text-[11px] text-ink-2">Nothing synced for these dates yet.</p>
           ) : (
             <div className="space-y-2">
               {days.map(([day, cost]) => (
                 <div key={day} className="flex items-center gap-3">
-                  <span className="text-xs text-muted w-16 shrink-0">
+                  <span className="text-[11px] text-ink-2 w-16 shrink-0">
                     {new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
                   </span>
                   <div className="flex-1 bg-card rounded-full h-2">
                     <div className="h-2 rounded-full bg-primary/70" style={{ width: `${peakDay > 0 ? (cost / peakDay) * 100 : 0}%` }} />
                   </div>
-                  <span className="text-xs text-foreground w-14 text-right shrink-0">{formatCost(cost)}</span>
+                  <span className="text-[11px] text-foreground w-14 text-right shrink-0">{formatCost(cost)}</span>
                 </div>
               ))}
             </div>
@@ -178,14 +178,14 @@ export default function CostSummary({ charges, calls, profiles, windowLabel }: C
         </section>
 
         {/* Who is spending it. */}
-        <section className="bg-secondary border border-border rounded-xl p-5">
+        <section className="panel p-5">
           <h3 className="text-sm font-semibold text-foreground mb-1 flex items-center gap-2">
             <Users className="w-4 h-4 text-muted" />
             Cost by caller
           </h3>
-          <p className="text-xs text-muted mb-4">Only calls this tool knows the caller for.</p>
+          <p className="text-[11px] text-ink-2 mb-4">Only calls this tool knows the caller for.</p>
           {perCaller.size === 0 ? (
-            <p className="text-xs text-muted">No calls match the current filters.</p>
+            <p className="text-[11px] text-ink-2">No calls match the current filters.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -234,7 +234,7 @@ function Card({
   accent?: boolean;
 }) {
   return (
-    <div className="bg-secondary border border-border rounded-xl px-4 py-3">
+    <div className="panel px-4 py-3">
       <div className="flex items-center gap-1.5 text-[11px] text-muted uppercase tracking-wide">
         <Icon className="w-3.5 h-3.5" />
         {label}

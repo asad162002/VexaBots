@@ -7,11 +7,11 @@ export default function LeadAdSignals({ lead }: { lead: Lead }) {
   }
 
   return (
-    <div className="bg-secondary border border-border rounded-xl p-5">
+    <div className="panel p-5">
       <h2 className="text-xs font-semibold text-muted uppercase tracking-wider mb-4">Ad & Enrichment Data</h2>
       <div className="space-y-3">
         {lead.running_google_ads && (
-          <Badge label="Google Ads" className="bg-red-500/20 text-red-400" dot="Running ads" />
+          <Badge label="Google Ads" className="bg-red/20 text-red" dot="Running ads" />
         )}
         {lead.running_fb_ads && (
           <Badge label="Facebook Ads" className="bg-primary/20 text-accent" dot="Running ads" />
@@ -39,10 +39,10 @@ interface BadgeProps {
 function Badge({ label, className, dot }: BadgeProps) {
   return (
     <div className="flex items-center gap-2">
-      <span className={`text-[11px] ${className} px-2 py-0.5 rounded-full font-semibold`}>
+      <span className={`text-[11px] ${className} px-2 py-0.5 rounded-[3px] font-bold`}>
         {label}
       </span>
-      <span className="text-sm text-muted">{dot}</span>
+      <span className="text-[11.5px] text-ink-2">{dot}</span>
     </div>
   );
 }
@@ -50,8 +50,8 @@ function Badge({ label, className, dot }: BadgeProps) {
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs text-muted mb-1">{label}</p>
-      <p className="text-sm text-muted">{value}</p>
+      <p className="text-[11px] text-ink-2 mb-1">{label}</p>
+      <p className="text-[11.5px] text-ink-2">{value}</p>
     </div>
   );
 }

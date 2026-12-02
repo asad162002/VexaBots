@@ -13,7 +13,7 @@ export default function LineStatusChip() {
   const { lineStatus, callInProgress, reconnectLine } = useCall();
 
   const onCall = callInProgress;
-  const dot = onCall ? '#f59e0b' : lineStatus === 'ready' ? '#22c55e' : lineStatus === 'connecting' ? '#f59e0b' : '#ef4444';
+  const dot = onCall ? 'var(--amber)' : lineStatus === 'ready' ? 'var(--lime)' : lineStatus === 'connecting' ? 'var(--amber)' : 'var(--red)';
   const label = onCall
     ? 'Line on a call'
     : lineStatus === 'ready'
@@ -30,7 +30,7 @@ export default function LineStatusChip() {
       >
         <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: dot }} />
         <PhoneCall className="w-3.5 h-3.5 shrink-0" style={{ color: dot }} />
-        <span className="text-[11px] flex-1 truncate" style={{ color: '#8a8f98' }}>
+        <span className="text-[11px] flex-1 truncate" style={{ color: 'var(--ink-2)' }}>
           {label}
         </span>
         {lineStatus === 'offline' && !onCall && (
@@ -38,7 +38,7 @@ export default function LineStatusChip() {
             onClick={reconnectLine}
             title="Open the line again"
             className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] transition"
-            style={{ background: 'rgba(94,106,210,0.15)', color: '#7170ff' }}
+            style={{ background: 'rgba(94,106,210,0.15)', color: 'var(--lime)' }}
           >
             <RefreshCw className="w-3 h-3" />
             Fix

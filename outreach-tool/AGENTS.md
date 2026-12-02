@@ -33,6 +33,45 @@
 - Use upsert with onConflict for linkedin_leads and leads tables
 - Branch: refactor/my-queue-workspace
 
+## Design system ("Console")
+The UI is a dark operations console, not a generic dark SaaS theme. All of it lives in
+`src/app/globals.css`; components must never hardcode a hex value.
+
+- Palette tokens: `--ground` #050607, `--panel` #0a0c0d, `--panel-2` #0e1113,
+  `--panel-3` #16191b, `--line`/`--line-2` hairlines, `--ink`/`--ink-2`/`--ink-3` text.
+- One signal colour: `--lime` #c8f751, meaning "live / actionable". Accents each carry a
+  state and are never decorative: `--amber` waiting, `--red` blocked, `--cyan` booked (the
+  Book meeting action uses cyan, because it creates the booked status), `--violet` in-flight.
+- Text on any saturated fill uses `text-on-fill` (#0a0d05), never `text-foreground`. A tinted
+  badge is `bg-<accent>/20 text-<accent>`; a solid `bg-<accent> text-<accent>` is invisible.
+- The old semantic names (`--background`, `--secondary`, `--muted`, `--primary`, `--accent`,
+  `--text-*`) are aliases onto the console palette, so existing utilities keep working.
+- Type is monospace everywhere (JetBrains Mono, loaded via `next/font/google` as
+  `--font-jetbrains`). Radii are 3px and shadows are suppressed, both forced in
+  `@layer utilities`; rounded corners and drop shadows are the generic tell.
+- Component classes in `@layer components`: `.eyebrow`, `.panel`, `.panel-head`, `.panel-foot`,
+  `.list-head`, `.list-row`, `.field`, `.note`, `.key`, `.tok`.
+- Lists are ruled, not stacked cards: one `.panel`, a `.list-head` strip, then `.list-row`
+  items separated by hairlines. Never a `space-y-*` pile of rounded cards. Filter bars are a
+  single `.panel` with `.field` controls, not their own padded card.
+- Readability floor: body/secondary text is `--ink-2` (6.65:1 on the ground). `--ink-3` is
+  2.68:1 and is for uppercase letterspaced micro-labels only, never for sentences.
+- Status badges are `inline-block whitespace-nowrap` with the tinted `bg-<accent>/20
+  text-<accent>` pair. They are uppercase and letterspaced, so without `whitespace-nowrap`
+  a two-word label like "No Answer" wraps onto a second line inside a table cell.
+- Distribution/mix charts use `Dashboard/DistributionChart` (its own file, so it can be
+  rendered against fixtures): a 100% share strip on top, then per-category bars scaled
+  against the largest category, with the count and share always printed. Cyan is reserved
+  for the LinkedIn cohort in `SOURCE_FILL` so a "linkedin" source cannot collide with it.
+- Ambient background: `src/components/ui/ConsoleBackground.tsx` (diagonal beams, pulsing dot
+  grid, scanlines, cursor glow). Mounted once in the dashboard layout and on the login page.
+  Removed entirely under `prefers-reduced-motion`.
+- Status colours come from `STATUS_COLORS` in `src/lib/types.ts` as complete class strings
+  (text + border + tint). Never derive one class from another.
+- Shell layout is a fixed viewport: 42px top bar, left sidebar, scrolling main, 30px status
+  bar. Do not go back to `min-h-screen` plus a sticky footer; the footer overlaps the sidebar.
+- Calling is My Queue only. No dial UI on the leads list, lead detail, or LinkedIn pages.
+
 ## DB Tables (public schema)
 - leads: main leads table (place_id unique)
 - linkedin_leads: LinkedIn leads (place_id conflict key)

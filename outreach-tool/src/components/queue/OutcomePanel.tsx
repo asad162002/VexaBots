@@ -33,11 +33,11 @@ export default function OutcomePanel({
   onSave,
 }: OutcomePanelProps) {
   return (
-    <div className="bg-[#0f1011] border border-[rgba(255,255,255,0.06)] rounded-xl p-3">
+    <div className="panel p-3">
       <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">After the call</p>
       <div className="space-y-3">
         {!canSelectOutcome && callPhase !== 'ended' && (
-          <div className="text-xs text-yellow-400 p-2 bg-yellow-500/10 border border-yellow-500/30 rounded-xl">
+          <div className="text-xs text-amber p-2 bg-amber/10 border border-amber/30 rounded-xl">
             End the call to select an outcome, or book a meeting.
           </div>
         )}
@@ -53,13 +53,13 @@ export default function OutcomePanel({
                 disabled={!canSelectOutcome}
                 className={`oc text-left px-3 py-2 rounded-xl text-sm transition ${
                   selectedOutcome?.key === outcome.key
-                    ? 'border border-[rgba(255,255,255,0.08)] bg-[#1b1b27] text-foreground'
-                    : 'bg-secondary text-muted border border-border hover:bg-[#1f1f2b] hover:text-foreground'
+                    ? 'border border-[rgba(255,255,255,0.08)] bg-[var(--panel-3)] text-foreground'
+                    : 'bg-secondary text-muted border border-border hover:bg-[var(--panel-3)] hover:text-foreground'
                 } disabled:opacity-50 disabled:cursor-not-allowed`}
               >
                 <span className="flex items-center justify-between">
                   <span>{outcome.label}</span>
-                  <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-[#0f0f15] border border-[rgba(255,255,255,0.06)] text-muted font-mono">
+                  <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-[var(--ground)] border border-[rgba(255,255,255,0.06)] text-muted font-mono">
                     {outcome.shortcut}
                   </span>
                 </span>
@@ -74,7 +74,7 @@ export default function OutcomePanel({
             value={notes}
             onChange={(e) => onNotesChange(e.target.value)}
             placeholder="What did they say?"
-            className="w-full bg-secondary border border-border rounded-xl px-3 py-2 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-1 focus:ring-primary resize-y"
+            className="w-full panel px-3 py-2 text-[11.5px] text-foreground placeholder:text-ink-3 focus:outline-none focus:ring-1 focus:ring-primary resize-y"
             rows={3}
           />
         </div>
@@ -86,20 +86,20 @@ export default function OutcomePanel({
             value={followUpDate}
             onChange={(e) => onFollowUpDateChange(e.target.value)}
             min={new Date().toISOString().split('T')[0]}
-            className="w-full bg-secondary border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full panel px-3 py-2 text-[11.5px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
 
         {saveError && (
-          <div className="p-3 bg-red-900/30 border border-red-500/30 rounded-xl">
-            <p className="text-sm text-red-400">{saveError}</p>
+          <div className="p-3 bg-red/30 border border-red/30 rounded-xl">
+            <p className="text-sm text-red">{saveError}</p>
           </div>
         )}
 
         <button
           onClick={onSave}
           disabled={!selectedOutcome || saving || !canSelectOutcome}
-          className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary active:bg-accent disabled:bg-primary text-foreground font-semibold rounded-xl px-4 py-3 text-sm transition disabled:cursor-not-allowed"
+          className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:brightness-110 active:brightness-95 disabled:bg-card disabled:text-ink-2 disabled:border disabled:border-border font-bold rounded-xl px-4 py-3 text-sm transition disabled:cursor-not-allowed"
         >
           {saving ? (
             <>

@@ -2,13 +2,13 @@ import { type ConversionFunnel, FUNNEL_STEPS } from '@/components/dashboard/anal
 import { CheckCircle } from 'lucide-react';
 
 const STEP_COLORS: Record<string, string> = {
-  new: '#9ca3af',
-  contacted: '#60a5fa',
-  interested: '#4ade80',
-  send_info: '#facc15',
-  meeting_booked: '#a78bfa',
-  not_interested: '#f87171',
-  dead: '#6b7280',
+  new: 'var(--ink-2)',
+  contacted: 'var(--cyan)',
+  interested: 'var(--lime)',
+  send_info: 'var(--amber)',
+  meeting_booked: 'var(--violet)',
+  not_interested: 'var(--red)',
+  dead: 'var(--ink-3)',
 };
 
 interface FunnelBarProps {
@@ -20,24 +20,24 @@ interface FunnelBarProps {
 
 export default function FunnelBar({ label, value, total, colorKey }: FunnelBarProps) {
   const pct = total > 0 ? Math.round((value / total) * 100) : 0;
-  const barColor = STEP_COLORS[colorKey] || '#fff';
+  const barColor = STEP_COLORS[colorKey] || 'var(--ink-2)';
 
   return (
     <div className="flex items-center gap-3">
-      <div className="flex items-center gap-2 w-32">
-        <span className="text-sm font-medium" style={{ color: barColor }}>{label}</span>
+      <div className="flex items-center gap-2 w-28 shrink-0">
+        <span className="text-[11px]" style={{ color: barColor }}>{label}</span>
       </div>
       <div className="flex-1">
-        <div className="w-full bg-card rounded-full h-4">
+        <div className="w-full bg-card border border-border rounded-[2px] h-2">
           <div
-            className="h-4 rounded-full transition-all"
+            className="h-full rounded-[2px] transition-all"
             style={{ width: `${pct}%`, backgroundColor: barColor }}
           />
         </div>
       </div>
-      <div className="w-16 text-right">
-        <span className="text-sm font-medium" style={{ color: barColor }}>{value}</span>
-        <span className="text-xs text-muted ml-2">({pct}%)</span>
+      <div className="w-16 text-right shrink-0">
+        <span className="text-[11.5px] text-foreground">{value}</span>
+        <span className="text-[10px] text-ink-3 ml-1.5">{pct}%</span>
       </div>
     </div>
   );

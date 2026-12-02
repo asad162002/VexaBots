@@ -98,11 +98,11 @@ export default function AudioSettings({ className = '', onTestMic }: AudioSettin
   const getPermissionIcon = () => {
     switch (micPermission) {
       case 'denied':
-        return <AlertCircle className="w-4 h-4 text-red-400" />;
+        return <AlertCircle className="w-4 h-4 text-red" />;
       case 'granted':
-        return <CheckCircle className="w-4 h-4 text-green-400" />;
+        return <CheckCircle className="w-4 h-4 text-lime" />;
       default:
-        return <AlertCircle className="w-4 h-4 text-yellow-400" />;
+        return <AlertCircle className="w-4 h-4 text-amber" />;
     }
   };
 
@@ -133,7 +133,7 @@ export default function AudioSettings({ className = '', onTestMic }: AudioSettin
         >
           {/* Microphone selection */}
           <div className="space-y-2">
-            <label className="flex items-center gap-2 text-xs text-muted">
+            <label className="flex items-center gap-2 text-[11px] text-ink-2">
               <Mic className="w-3 h-3" />
               Microphone
             </label>
@@ -144,7 +144,7 @@ export default function AudioSettings({ className = '', onTestMic }: AudioSettin
               selectInputDevice(val);
             }}
               disabled={micPermission === 'denied'}
-              className="w-full bg-card border border-border rounded px-2 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+              className="w-full bg-card border border-border rounded px-2 py-1.5 text-[11.5px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
             >
               <option value="">Default</option>
               {availableInputDevices.map((d) => (
@@ -162,7 +162,7 @@ export default function AudioSettings({ className = '', onTestMic }: AudioSettin
             {micPermission !== 'granted' && (
               <button
                 onClick={refreshDevices}
-                className="w-full flex items-center justify-center gap-2 px-3 py-1.5 text-xs bg-primary hover:bg-primary text-foreground rounded transition"
+                className="w-full flex items-center justify-center gap-2 px-3 py-1.5 text-xs bg-primary text-primary-foreground hover:brightness-110 rounded transition"
               >
                 Allow microphone access
               </button>
@@ -178,7 +178,7 @@ export default function AudioSettings({ className = '', onTestMic }: AudioSettin
             >
               {isTesting ? (
                 <>
-                  <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
+                  <span className="w-2 h-2 bg-lime rounded-full animate-pulse" />
                   Testing... click to stop
                 </>
               ) : (
@@ -193,11 +193,11 @@ export default function AudioSettings({ className = '', onTestMic }: AudioSettin
                 <div className="h-2 bg-card rounded overflow-hidden">
                   <div
                     ref={meterRef}
-                    className="h-full bg-green-500 rounded transition-all duration-75 ease-out"
+                    className="h-full bg-lime rounded transition-all duration-75 ease-out"
                     style={{ width: '2px' }}
                   />
                 </div>
-                <span className="text-xs text-muted">
+                <span className="text-[11px] text-ink-2">
                   Input level: {Math.round(micLevel * 100)}%
                 </span>
               </div>
@@ -206,7 +206,7 @@ export default function AudioSettings({ className = '', onTestMic }: AudioSettin
 
           {/* Speaker selection */}
           <div className="space-y-2">
-            <label className="flex items-center gap-2 text-xs text-muted">
+            <label className="flex items-center gap-2 text-[11px] text-ink-2">
               <Speaker className="w-3 h-3" />
               Speaker / Headphones
             </label>
@@ -218,7 +218,7 @@ export default function AudioSettings({ className = '', onTestMic }: AudioSettin
               const val = e.target.value || null;
               selectOutputDevice(val);
             }}
-                  className="w-full bg-card border border-border rounded px-2 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full bg-card border border-border rounded px-2 py-1.5 text-[11.5px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                 >
                   <option value="">System default</option>
                   {availableOutputDevices.map((d) => (
@@ -229,7 +229,7 @@ export default function AudioSettings({ className = '', onTestMic }: AudioSettin
                 </select>
               </>
             ) : (
-              <div className="flex items-center gap-2 text-xs text-muted">
+              <div className="flex items-center gap-2 text-[11px] text-ink-2">
                 <VolumeX className="w-3 h-3" />
                 <span>Speaker switching not supported (Safari)</span>
               </div>
@@ -238,14 +238,14 @@ export default function AudioSettings({ className = '', onTestMic }: AudioSettin
 
           {/* Warnings */}
           {audioCtxWarning && (
-            <div className="flex items-start gap-2 text-xs text-yellow-400">
+            <div className="flex items-start gap-2 text-xs text-amber">
               <AlertCircle className="w-3 h-3 mt-0.5 flex-shrink-0" />
               <span>{audioCtxWarning}</span>
             </div>
           )}
 
           {micPermission === 'denied' && (
-            <div className="flex items-start gap-2 text-xs text-yellow-400">
+            <div className="flex items-start gap-2 text-xs text-amber">
               <AlertCircle className="w-3 h-3 mt-0.5 flex-shrink-0" />
               <span>
                 Click the lock icon in your browser's address bar and allow

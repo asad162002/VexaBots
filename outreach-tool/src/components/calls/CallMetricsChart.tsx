@@ -67,14 +67,14 @@ export default function CallMetricsChart({ logs, rangePhrase, singleDay }: CallM
   const needsSync = metric !== 'talk' && total === 0 && logs.length > 0;
 
   return (
-    <div className="bg-secondary border border-border rounded-xl p-5 mb-4">
+    <div className="panel p-5 mb-4">
       <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
         <div>
           <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
             {metric === 'cost' ? <DollarSign className="w-4 h-4 text-muted" /> : <Clock className="w-4 h-4 text-muted" />}
             {activeMetric.label}
           </h2>
-          <p className="text-xs text-muted mt-0.5">
+          <p className="text-[11px] text-ink-2 mt-0.5">
             {activeMetric.hint} {rangePhrase ? `Shown ${rangePhrase}, by ${unit}.` : `Shown for all calls, by ${unit}.`}
           </p>
         </div>
@@ -121,11 +121,11 @@ export default function CallMetricsChart({ logs, rangePhrase, singleDay }: CallM
       </div>
 
       {needsSync ? (
-        <p className="text-xs text-muted py-10 text-center">
+        <p className="text-[11px] text-ink-2 py-10 text-center">
           Nothing synced from Telnyx for this filter yet. Open Call Recordings and run a sync.
         </p>
       ) : buckets.length === 0 || total === 0 ? (
-        <p className="text-xs text-muted py-10 text-center">
+        <p className="text-[11px] text-ink-2 py-10 text-center">
           No {metric === 'cost' ? 'cost' : 'talk time'} recorded{rangePhrase ? ` ${rangePhrase}` : ''}.
         </p>
       ) : (

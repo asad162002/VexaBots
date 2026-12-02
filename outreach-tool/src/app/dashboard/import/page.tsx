@@ -62,9 +62,9 @@ function ImportPageWrapper() {
   if (!isAdmin) {
     return (
       <div className="max-w-2xl mx-auto">
-        <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-6">
+        <div className="bg-red/10 border border-red/30 rounded-xl p-6">
           <div className="flex items-start gap-3">
-            <Shield className="w-6 h-6 text-red-400 flex-shrink-0" />
+            <Shield className="w-6 h-6 text-red flex-shrink-0" />
             <div>
               <h1 className="text-xl font-bold text-foreground mb-2">Access Restricted</h1>
               <p className="text-muted mb-4">
@@ -344,15 +344,16 @@ function ImportPageContent() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground">Import Leads</h1>
-        <p className="text-sm text-muted mt-1">
-          Upload a CSV or JSON file (google-maps-scraper format) to import leads.
+    <div className="max-w-5xl">
+      <div className="mb-5">
+        <div className="eyebrow">data / ingest</div>
+        <h1 className="text-[24px] font-bold text-foreground mt-1">import leads</h1>
+        <p className="text-[11.5px] text-ink-2 mt-1">
+          upload a CSV or JSON file (google-maps-scraper format) to import leads
         </p>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-4">
         {/* Step 1: Upload */}
         <ImportUpload
           file={file}
@@ -388,7 +389,7 @@ function ImportPageContent() {
               <button
                 onClick={handleImport}
                 disabled={importing}
-                className="bg-primary hover:bg-primary disabled:bg-primary text-foreground font-semibold rounded-lg px-4 py-2 text-sm transition disabled:cursor-not-allowed flex items-center gap-2"
+                className="bg-primary text-primary-foreground hover:brightness-110 disabled:bg-card disabled:text-ink-2 disabled:border disabled:border-border font-bold rounded-lg px-4 py-2 text-sm transition disabled:cursor-not-allowed flex items-center gap-2"
               >
                 {importing ? (
                   <>
@@ -407,7 +408,7 @@ function ImportPageContent() {
               <button
                 onClick={handleImport}
                 disabled={importing}
-                className="bg-primary hover:bg-primary disabled:bg-primary text-foreground font-semibold rounded-lg px-4 py-2 text-sm transition disabled:cursor-not-allowed flex items-center gap-2"
+                className="bg-primary text-primary-foreground hover:brightness-110 disabled:bg-card disabled:text-ink-2 disabled:border disabled:border-border font-bold rounded-lg px-4 py-2 text-sm transition disabled:cursor-not-allowed flex items-center gap-2"
               >
                 {importing ? (
                   <>

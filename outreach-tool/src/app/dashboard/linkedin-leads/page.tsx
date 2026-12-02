@@ -373,7 +373,7 @@ export default function LinkedinLeadsPage() {
 
   const EmailIcon = ({ status }: { status: string | null }) => {
     if (status === 'verified') {
-      return <Mail className="w-4 h-4 text-green-400" />;
+      return <Mail className="w-4 h-4 text-lime" />;
     }
     return <Mail className="w-4 h-4 text-muted" />;
   };
@@ -392,41 +392,47 @@ export default function LinkedinLeadsPage() {
   return (
     <div className="max-w-5xl">
       {/* Header */}
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-5 flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">LinkedIn Leads</h1>
-          <p className="text-sm text-muted mt-1">
-            Enriched contacts with LinkedIn profiles, emails, and titles for your outreach.
+          <div className="eyebrow">outreach / contacts</div>
+          <h1 className="text-[24px] font-bold text-foreground mt-1">linkedin leads</h1>
+          <p className="text-[11.5px] text-ink-2 mt-1">
+            enriched contacts with profiles, emails and titles
           </p>
         </div>
-        {!isAdmin && (
-          <span className="text-xs text-yellow-400 bg-yellow-500/10 border border-yellow-500/30 rounded-lg px-3 py-1.5">
-            Member View
-          </span>
-        )}
-        <Link href="/dashboard/deleted-leads?filter=linkedin" className="text-sm text-muted hover:text-accent ml-2">
-          Deleted Leads
-        </Link>
+        <div className="flex items-center gap-3 shrink-0">
+          {!isAdmin && (
+            <span className="text-[10px] tracking-[0.14em] uppercase text-amber bg-amber/10 border border-amber/30 rounded-[3px] px-2 py-1">
+              member view
+            </span>
+          )}
+          <Link
+            href="/dashboard/deleted-leads?filter=linkedin"
+            className="text-[11.5px] text-ink-2 hover:text-primary transition-colors"
+          >
+            deleted leads
+          </Link>
+        </div>
       </div>
 
       {/* Filters */}
-      <div className="bg-secondary border border-border rounded-xl p-4 mb-6">
-        <div className="flex flex-col sm:flex-row gap-4">
+      <div className="panel px-4 py-3 mb-5">
+        <div className="flex flex-col sm:flex-row gap-3">
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-ink-3" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search leads..."
-              className="w-full bg-card border border-border rounded-lg pl-10 pr-4 py-2.5 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
+              placeholder="search contacts..."
+              className="field pl-9"
             />
           </div>
 
           <select
             value={sourceFilter}
             onChange={(e) => setSourceFilter(e.target.value)}
-            className="bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
+            className="field sm:w-[150px]"
           >
             {SOURCE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value} className="bg-secondary">
@@ -438,7 +444,7 @@ export default function LinkedinLeadsPage() {
           <select
             value={emailFilter}
             onChange={(e) => setEmailFilter(e.target.value as typeof emailFilter)}
-            className="bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition [&>option]:bg-secondary [&>option]:text-foreground [&>option:hover]:bg-primary/30"
+            className="field sm:w-[140px]"
           >
             <option value="all" className="bg-secondary">All Emails</option>
             <option value="verified" className="bg-secondary">Has Email</option>
@@ -448,39 +454,39 @@ export default function LinkedinLeadsPage() {
       </div>
 
       {/* Results summary */}
-      <div className="flex items-center justify-between mb-4">
-        <p className="text-sm text-muted">
-          {total} lead{total !== 1 ? 's' : ''} found
+      <div className="flex items-center justify-between mb-3">
+        <p className="text-[11px] text-ink-3">
+          <span className="text-foreground">{total}</span> lead{total !== 1 ? 's' : ''} found
           {total > PAGE_SIZE ? `, page ${page} of ${Math.ceil(total / PAGE_SIZE)}` : ''}
         </p>
       </div>
 
       {/* Bulk selection toolbar */}
       {selectedIds.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-10">
-          <div className="flex items-center gap-3 bg-secondary border border-border rounded-xl px-4 py-3 shadow-lg shadow-black/30">
-            <span className="text-sm text-muted">
-              <span className="font-medium text-foreground">{selectedIds.size}</span> selected
+        <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-10">
+          <div className="flex items-center gap-3 panel px-4 py-2.5">
+            <span className="text-[11.5px] text-ink-2">
+              <span className="font-bold text-primary">{selectedIds.size}</span> selected
             </span>
-            <div className="w-px h-5 bg-card" />
+            <div className="w-px h-5 bg-border" />
             <button
               onClick={openAssign}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-foreground bg-primary hover:bg-primary rounded-lg transition"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-[11.5px] font-bold text-primary-foreground bg-primary hover:brightness-110 rounded-[3px] transition"
             >
-              Assign
+              assign
             </button>
             <button
               onClick={bulkArchive}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-red-400 hover:bg-red-500/10 rounded-lg transition"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-[11.5px] text-red hover:bg-red/10 rounded-[3px] transition"
             >
-              <Trash2 className="w-4 h-4" />
-              Archive
+              <Trash2 className="w-3.5 h-3.5" />
+              archive
             </button>
             <button
               onClick={() => deselectAll()}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted hover:text-foreground hover:bg-card rounded-lg transition"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-[11.5px] text-ink-2 hover:text-foreground hover:bg-card rounded-[3px] transition"
             >
-              Clear
+              clear
             </button>
           </div>
         </div>
@@ -488,34 +494,35 @@ export default function LinkedinLeadsPage() {
 
       {/* Assign Modal */}
       {assigning && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-secondary border border-border rounded-xl p-6 w-full max-w-md mx-4">
-            <h3 className="text-lg font-semibold text-foreground mb-4">
-              Assign {selectedIds.size} lead{selectedIds.size !== 1 ? 's' : ''}
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="panel p-6 w-full max-w-md">
+            <div className="eyebrow mb-1">bulk assign</div>
+            <h3 className="text-[15px] font-bold text-foreground mb-4">
+              assign {selectedIds.size} lead{selectedIds.size !== 1 ? 's' : ''}
             </h3>
-            <div className="space-y-3">
+            <div className="space-y-2 max-h-[40vh] overflow-y-auto">
               {profiles.map((profile) => (
                 <button
                   key={profile.id}
                   onClick={() => assignTo(profile.id)}
                   disabled={submitting}
-                  className="w-full flex items-center gap-3 p-3 text-left bg-card hover:bg-[#333336] rounded-lg transition disabled:opacity-50"
+                  className="w-full flex items-center gap-3 p-3 text-left bg-card border border-border hover:border-primary/40 hover:bg-[var(--panel-3)] rounded-[3px] transition disabled:opacity-50"
                 >
-                  <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-xs font-bold text-foreground">
+                  <div className="w-7 h-7 rounded-[3px] bg-primary/15 flex items-center justify-center text-[11px] font-bold text-primary shrink-0">
                     {profile.full_name?.charAt(0) || profile.email?.charAt(0) || '?'}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">
+                    <p className="text-[12px] text-foreground truncate">
                       {profile.full_name || profile.email}
                     </p>
-                    <p className="text-xs text-muted capitalize">{profile.role}</p>
+                    <p className="text-[11px] text-ink-2 capitalize">{profile.role}</p>
                   </div>
                 </button>
               ))}
             </div>
             <div className="mt-4">
-              <label className="block text-xs font-medium text-muted mb-1.5 uppercase tracking-wide">
-                How many? (leave empty for all)
+              <label className="eyebrow block mb-1.5">
+                how many? (empty = all)
               </label>
               <input
                 type="number"
@@ -524,20 +531,20 @@ export default function LinkedinLeadsPage() {
                 placeholder="e.g. 50"
                 min="1"
                 max={selectedIds.size}
-                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
+                className="field"
               />
             </div>
 
             <div className="mt-4">
-              <label className="block text-xs font-medium text-muted mb-1.5 uppercase tracking-wide">
-                Notes (optional)
+              <label className="eyebrow block mb-1.5">
+                notes (optional)
               </label>
               <textarea
                 value={assignNotes}
                 onChange={(e) => setAssignNotes(e.target.value)}
-                placeholder="Add a note about this assignment..."
+                placeholder="add a note about this assignment..."
                 rows={2}
-                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition resize-none"
+                className="field resize-none"
               />
             </div>
 
@@ -545,9 +552,9 @@ export default function LinkedinLeadsPage() {
               <button
                 onClick={() => setAssigning(false)}
                 disabled={submitting}
-                className="px-4 py-2 text-sm text-muted hover:text-foreground hover:bg-card rounded-lg transition"
+                className="px-4 py-2 text-[11.5px] text-ink-2 hover:text-foreground hover:bg-card rounded-[3px] transition"
               >
-                Cancel
+                cancel
               </button>
             </div>
           </div>
@@ -559,34 +566,32 @@ export default function LinkedinLeadsPage() {
         <div className="text-center py-12">
           <Users className="w-8 h-8 text-muted mx-auto mb-3" />
           <p className="text-muted">No leads found</p>
-          <p className="text-xs text-muted mt-1">
+          <p className="text-[11px] text-ink-2 mt-1">
             Upload a JSON file with enrichment data to populate this page.
           </p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="panel">
           {leads.length > 0 && (
-            <div className="flex items-center justify-between gap-3 bg-secondary border border-border rounded-xl px-4 py-2.5 mb-3">
+            <div className="flex items-center justify-between gap-3 px-4 py-2 bg-card border-b border-border">
               <label className="flex items-center gap-2.5 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={selectAllMode}
                   onChange={() => toggleSelectAllLeads()}
-                  className="w-4 h-4 accent-primary cursor-pointer"
+                  className="w-3.5 h-3.5 accent-primary cursor-pointer"
                 />
-                <span className="text-sm text-foreground font-medium">
-                  Select all leads
-                </span>
-                <span className="text-xs text-muted">
-                  ({leads.length} on this page{selectAllMode ? `, ${selectedIds.size} selected` : ''})
+                <span className="text-[11.5px] text-ink-2">select all on page</span>
+                <span className="text-[11px] text-ink-2">
+                  ({leads.length}{selectAllMode ? `, ${selectedIds.size} selected` : ''})
                 </span>
               </label>
               {selectedIds.size > 0 && (
                 <button
                   onClick={() => { setSelectAllMode(false); deselectAll(); }}
-                  className="text-xs text-muted hover:text-foreground transition"
+                  className="text-[11px] text-ink-3 hover:text-foreground transition"
                 >
-                  Clear selection
+                  clear selection
                 </button>
               )}
             </div>
@@ -595,7 +600,7 @@ export default function LinkedinLeadsPage() {
             return (
               <div
                 key={lead.id}
-                className="bg-secondary border border-border rounded-xl p-4 hover:border-primary/50 hover:shadow-lg transition group"
+                className="list-row group"
               >
                 <div className="flex items-start justify-between gap-4">
                   <input
@@ -606,25 +611,25 @@ export default function LinkedinLeadsPage() {
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2.5 mb-1.5 flex-wrap">
-                      <h3 className="font-semibold text-foreground text-base truncate">
-                        <Link href={`/dashboard/linkedin-leads/${lead.id}`}>
+                      <h3 className="font-bold text-foreground text-[13px] truncate">
+                        <Link href={`/dashboard/linkedin-leads/${lead.id}`} className="hover:text-primary transition-colors">
                           {lead.lead_name || 'Untitled Contact'}
                         </Link>
                       </h3>
                       {lead.source && (
-                        <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold ${
+                        <span className={`text-[9.5px] tracking-[0.14em] uppercase px-1.5 py-[1px] rounded-[3px] border ${
                           lead.source === 'apollo_enrichment'
-                            ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
-                            : 'bg-primary/20 text-accent border border-primary/30'
+                            ? 'bg-violet/20 text-violet border-violet/30'
+                            : 'bg-cyan/20 text-cyan border-cyan/30'
                         }`}>
-                          {lead.source === 'apollo_enrichment' ? 'Apollo' : 'LinkedIn'}
+                          {lead.source === 'apollo_enrichment' ? 'apollo' : 'linkedin'}
                         </span>
                       )}
                     </div>
 
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm mb-2">
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] mb-1.5">
                       {lead.title && (
-                        <span className="text-muted">
+                        <span className="text-ink-3">
                           {lead.title}
                         </span>
                       )}
@@ -632,47 +637,47 @@ export default function LinkedinLeadsPage() {
                         <button
                           type="button"
                           onClick={() => copyToClipboard(lead.email!)}
-                          className="text-accent hover:text-accent font-medium flex items-center gap-1 group/inline"
+                          className="text-ink-2 hover:text-primary transition-colors flex items-center gap-1 group/inline"
                         >
                           {lead.email}
                           {copiedValue === lead.email && (
-                            <svg className="w-3 h-3 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg className="w-3 h-3 text-lime" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                             </svg>
                           )}
                         </button>
                       )}
                       {!lead.email && (
-                        <span className="text-muted italic">No email</span>
+                        <span className="text-ink-3">no email</span>
                       )}
                       {lead.phone ? (
                         <button
                           type="button"
                           onClick={() => copyToClipboard(lead.phone!)}
-                          className="text-accent hover:text-accent font-medium flex items-center gap-1"
+                          className="text-ink-2 hover:text-primary transition-colors flex items-center gap-1"
                           title="Click to copy phone"
                         >
-                          <Phone className="w-3.5 h-3.5" />
+                          <Phone className="w-3 h-3" />
                           {lead.phone}
                           {copiedValue === lead.phone && (
-                            <svg className="w-3 h-3 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg className="w-3 h-3 text-lime" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                             </svg>
                           )}
                         </button>
                       ) : (
-                        <span className="text-muted italic">No phone</span>
+                        <span className="text-ink-3">no phone</span>
                       )}
                     </div>
 
                     {lead.linkedin_url && (
-                      <div className="flex items-center gap-1 text-xs text-muted">
+                      <div className="flex items-center gap-1 text-[11px] text-ink-2">
                         <ExternalLink className="w-3 h-3" />
                         <a
                           href={lead.linkedin_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="hover:text-accent truncate"
+                          className="hover:text-primary transition-colors truncate"
                           onClick={(e) => e.stopPropagation()}
                         >
                           {lead.linkedin_url.replace('https://www.', '').replace('https://', '')}
@@ -682,10 +687,10 @@ export default function LinkedinLeadsPage() {
                   </div>
                   <button
                     onClick={() => archiveLead(lead.id)}
-                    className="text-muted hover:text-red-400 transition p-1"
+                    className="text-ink-3 hover:text-red transition-colors p-1"
                     title="Archive lead"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>

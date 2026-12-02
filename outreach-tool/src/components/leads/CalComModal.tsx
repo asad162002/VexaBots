@@ -24,7 +24,7 @@ export default function CalComModal({ lead, show, onClose, onBooked }: CalComMod
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-secondary border border-border rounded-xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+      <div className="panel w-full max-w-3xl max-h-[90vh] flex flex-col">
         <div className="p-4 border-b border-border flex items-center justify-between">
           <h3 className="font-semibold text-foreground">
             {lead.meeting_link ? 'Meeting Details' : 'Book a Meeting'}
@@ -54,7 +54,7 @@ export default function CalComModal({ lead, show, onClose, onBooked }: CalComMod
         </div>
         {!lead.meeting_link && (
           <div className="p-4 border-t border-border">
-            <p className="text-xs text-muted mb-3">
+            <p className="text-[11px] text-ink-2 mb-3">
               Book a meeting with yourself, the client, and the cold caller via Cal.com.
               Set NEXT_PUBLIC_CALCOM_USERNAME and NEXT_PUBLIC_CALCOM_EVENT_TYPE in .env.local.
             </p>
@@ -76,7 +76,7 @@ export default function CalComModal({ lead, show, onClose, onBooked }: CalComMod
                     link: `https://cal.com/${process.env.NEXT_PUBLIC_CALCOM_USERNAME || 'demo'}/${process.env.NEXT_PUBLIC_CALCOM_EVENT_TYPE || '30min'}`,
                   });
                 }}
-                className="w-full bg-green-600 hover:bg-green-500 text-foreground font-semibold rounded-lg px-4 py-2.5 text-sm transition mb-2"
+                className="w-full bg-primary text-on-fill hover:brightness-110 font-bold rounded-lg px-4 py-2.5 text-sm transition mb-2"
               >
                 Confirm booking made
               </button>

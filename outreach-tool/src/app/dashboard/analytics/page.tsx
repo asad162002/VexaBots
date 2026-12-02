@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth-context';
 import Spinner from '@/components/ui/spinner';
@@ -10,19 +10,20 @@ import TeamConversionFunnel from '@/components/dashboard/TeamConversionFunnel';
 import MemberFunnel from '@/components/dashboard/MemberFunnel';
 import LinkedInContactsCard from '@/components/dashboard/LinkedInContactsCard';
 import ActivityLogList from '@/components/dashboard/ActivityLogList';
+import DistributionChart, { STATUS_FILL, SOURCE_FILL } from '@/components/dashboard/DistributionChart';
 import {
   type MemberStats, type ConversionFunnel, type StatusDistribution,
   type SourceDistribution, type LeadWithDetails, type ActivityEntry,
   type LinkedInContact, type LinkedInSummary,
-  computeFunnel, computeLinkedInSummary, LINKEDIN_COHORT_LABEL, EMPTY_STATUS,
+  computeFunnel, computeLinkedInSummary, LINKEDIN_COHORT_LABEL, EMPTY_STATUS, SOURCE_LABELS,
 } from '@/components/dashboard/analytics-types';
 import { BarChart3 } from 'lucide-react';
 
 export default function AnalyticsPage() {
   const { user, isAdmin } = useAuth();
   const [memberStats, setMemberStats] = useState<MemberStats[]>([]);
-  const [statusDistribution, setStatusDistribution] = useState<StatusDistribution[]>([]);
-  const [sourceDistribution, setSourceDistribution] = useState<SourceDistribution[]>([]);
+  const [allLeads, setAllLeads] = useState<LeadWithDetails[]>([]);
+  const [allContacts, setAllContacts] = useState<LinkedInContact[]>([]);
   const [activityLog, setActivityLog] = useState<ActivityEntry[]>([]);
   const [leadsReceivedLog, setLeadsReceivedLog] = useState<ActivityEntry[]>([]);
   const [personalFunnel, setPersonalFunnel] = useState<ConversionFunnel | null>(null);
@@ -30,6 +31,89 @@ export default function AnalyticsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [dateFilter, setDateFilter] = useState<string>('all');
+
+  /*
+   * The distribution charts are sliced in the browser, not by another query: the page
+   * already holds every lead row for the selected date range, so source and caller just
+   * narrow that same set. Counts, bars and the share strip are drawn from one array, so
+   * they cannot disagree with each other.
+   */
+  const [distSource, setDistSource] = useState<string>('all');
+  const [distCaller, setDistCaller] = useState<string>('all');
+
+  const cohortValue = LINKEDIN_COHORT_LABEL;
+
+  const distLeads = useMemo(
+    () =>
+      allLeads.filter((lead) => {
+        if (distSource === cohortValue) return false;
+        if (distSource !== 'all' && lead.source !== distSource) return false;
+        if (distCaller === 'unassigned') return !lead.assigned_to;
+        if (distCaller !== 'all' && lead.assigned_to !== distCaller) return false;
+        return true;
+      }),
+    [allLeads, distSource, distCaller, cohortValue]
+  );
+
+  const distContacts = useMemo(
+    () =>
+      allContacts.filter((contact) => {
+        if (distSource !== 'all' && distSource !== cohortValue) return false;
+        if (distCaller === 'unassigned') return !contact.assigned_to;
+        if (distCaller !== 'all' && contact.assigned_to !== distCaller) return false;
+        return true;
+      }),
+    [allContacts, distSource, distCaller, cohortValue]
+  );
+
+  /** Status mix of the filtered Google Maps / manual / CSV leads. */
+  const statusDistribution: StatusDistribution[] = useMemo(() => {
+    const counts: Record<string, number> = {};
+    distLeads.forEach((lead) => {
+      counts[lead.status] = (counts[lead.status] || 0) + 1;
+    });
+    const total = distLeads.length;
+    return Object.entries(counts)
+      .filter(([, count]) => count > 0)
+      .map(([status, count]) => ({
+        status: status as keyof typeof EMPTY_STATUS,
+        count,
+        percentage: total > 0 ? Math.round((count / total) * 100) : 0,
+      }))
+      .sort((a, b) => b.count - a.count);
+  }, [distLeads]);
+
+  /** Where the filtered leads (and the LinkedIn cohort) came from. */
+  const sourceDistribution: SourceDistribution[] = useMemo(() => {
+    const counts: Record<string, number> = {};
+    distLeads.forEach((lead) => {
+      const src = lead.source || 'unknown';
+      counts[src] = (counts[src] || 0) + 1;
+    });
+    if (distContacts.length > 0) {
+      counts[LINKEDIN_COHORT_LABEL] = distContacts.length;
+    }
+    const total = distLeads.length + distContacts.length;
+    return Object.entries(counts)
+      .map(([source, count]) => ({
+        source,
+        count,
+        percentage: total > 0 ? Math.round((count / total) * 100) : 0,
+      }))
+      .sort((a, b) => b.count - a.count);
+  }, [distLeads, distContacts]);
+
+  const distTotal = distLeads.length + distContacts.length;
+
+  const sourceOptions = useMemo(
+    () => (Array.from(new Set(allLeads.map((lead) => lead.source).filter(Boolean))) as string[]).sort(),
+    [allLeads]
+  );
+
+  const callerOptions = useMemo(
+    () => memberStats.filter((m) => m.leads_assigned + m.linkedin_assigned > 0),
+    [memberStats]
+  );
 
   useEffect(() => {
     fetchAnalytics();
@@ -188,16 +272,6 @@ export default function AnalyticsPage() {
       setActivityLog(isAdmin ? adminActivity : myActivity);
       setLeadsReceivedLog(myReceived);
 
-      // Compute status counts
-      const statusCounts: Record<string, number> = {
-        new: 0, contacted: 0, interested: 0, not_interested: 0,
-        send_info: 0, meeting_booked: 0, dead: 0
-      };
-      (leads || []).forEach((lead) => {
-        const s = lead.status;
-        statusCounts[s] = (statusCounts[s] || 0) + 1;
-      });
-
       if (isAdmin) {
         // Build member stats
         const memberMap: Record<string, MemberStats> = {};
@@ -254,44 +328,20 @@ export default function AnalyticsPage() {
         );
         setMemberStats(memberArray);
 
-        const totalLeads = leads?.length || 1;
-        const statusDist: StatusDistribution[] = Object.entries(statusCounts)
-          .filter(([_, count]) => count > 0)
-          .map(([status, count]) => ({
-            status: status as keyof typeof EMPTY_STATUS,
-            count,
-            percentage: totalLeads > 0 ? Math.round((count / totalLeads) * 100) : 0,
-          }));
-        setStatusDistribution(statusDist);
-
         /*
-         * Sources from both lead tables, so the LinkedIn contacts are visible next to
-         * the Google Maps leads. The contacts are grouped under one label rather than
-         * split by their own `source` column: that column holds import tags ("Cold",
+         * Rows are kept in state so the distribution charts below can be re-sliced by
+         * source and caller in the browser, without another round trip. The LinkedIn
+         * contacts are folded into the source chart as one cohort rather than split by
+         * their own `source` column: that column holds import tags ("Cold",
          * "apollo_enrichment") which describe how the contact was collected, not which
          * pipeline it belongs to.
          */
-        const sourceCounts: Record<string, number> = {};
-        (leads || []).forEach((lead) => {
-          const src = lead.source || 'unknown';
-          sourceCounts[src] = (sourceCounts[src] || 0) + 1;
-        });
-        if (contacts.length > 0) {
-          sourceCounts[LINKEDIN_COHORT_LABEL] = contacts.length;
-        }
-        const sourceTotal = (leads?.length || 0) + contacts.length;
-        const sourceDist: SourceDistribution[] = Object.entries(sourceCounts)
-          .map(([source, count]) => ({
-            source,
-            count,
-            percentage: sourceTotal > 0 ? Math.round((count / sourceTotal) * 100) : 0,
-          }))
-          .sort((a, b) => b.count - a.count);
-        setSourceDistribution(sourceDist);
+        setAllLeads((leads || []) as unknown as LeadWithDetails[]);
+        setAllContacts(contacts);
       } else {
         setMemberStats([]);
-        setStatusDistribution([]);
-        setSourceDistribution([]);
+        setAllLeads((leads || []) as unknown as LeadWithDetails[]);
+        setAllContacts(contacts);
         setPersonalFunnel(computeFunnel(leads || []));
       }
     } catch (err: any) {
@@ -300,12 +350,6 @@ export default function AnalyticsPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const STATUS_COLORS_MAP: Record<string, string> = {
-    new: 'bg-muted', contacted: 'bg-accent', interested: 'bg-green-400',
-    not_interested: 'bg-red-400', send_info: 'bg-yellow-400',
-    meeting_booked: 'bg-purple-400', dead: 'bg-muted',
   };
 
   const STATUS_LABELS_MAP: Record<string, string> = {
@@ -327,7 +371,7 @@ export default function AnalyticsPage() {
 
   if (error) {
     return (
-      <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 text-sm text-red-400">
+      <div className="bg-red/10 border border-red/30 rounded-xl p-4 text-sm text-red">
         {error}
       </div>
     );
@@ -340,7 +384,7 @@ export default function AnalyticsPage() {
     : (personalFunnel?.total || 0);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <AnalyticsHeader
         isAdmin={isAdmin}
         dateFilter={dateFilter}
@@ -350,12 +394,12 @@ export default function AnalyticsPage() {
 
       {/* Team Performance Cards */}
       {isAdmin && memberStats.length > 0 && (
-        <div className="mb-8">
-          <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-muted" />
-            Team Performance
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <BarChart3 className="w-4 h-4 text-ink-3" />
+            <h2 className="text-[12px] font-bold text-foreground">team performance</h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {memberStats.map((member) => (
               <TeamPerformanceCard key={member.id} member={member} allFunnelData={member.funnel} />
             ))}
@@ -376,36 +420,101 @@ export default function AnalyticsPage() {
         }} />
       )}
 
-      {/* Admin Status Distribution */}
-      {isAdmin && statusDistribution.length > 0 && (
-        <DistributionSection
-          title="Lead Status Distribution"
-          items={statusDistribution}
-          renderBar={(item) => (
-            <BarWithColor
-              label={STATUS_LABELS_MAP[item.status] || item.status}
-              count={item.count}
-              percentage={item.percentage}
-              colorClass={STATUS_COLORS_MAP[item.status] || 'bg-muted'}
-            />
-          )}
-        />
-      )}
+      {/* Lead distribution: status mix and source mix, with their own filters. They read
+          from the rows already in state, so they slice without another query. */}
+      {isAdmin && (
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <BarChart3 className="w-4 h-4 text-ink-3" />
+            <h2 className="text-[12px] font-bold text-foreground">lead distribution</h2>
+          </div>
 
-      {/* Admin Source Distribution */}
-      {isAdmin && sourceDistribution.length > 0 && (
-        <DistributionSection
-          title="Lead Source Distribution"
-          items={sourceDistribution}
-          renderBar={(item) => (
-            <BarWithColor
-              label={item.source.replace('_', ' ')}
-              count={item.count}
-              percentage={item.percentage}
-              colorClass="bg-primary"
+          <div className="panel px-4 py-3 mb-3 flex flex-wrap items-end gap-3">
+            <div>
+              <label className="eyebrow block mb-1.5">source</label>
+              <select
+                value={distSource}
+                onChange={(e) => setDistSource(e.target.value)}
+                className="field w-[180px]"
+              >
+                <option value="all">all sources</option>
+                {sourceOptions.map((s) => (
+                  <option key={s} value={s}>
+                    {SOURCE_LABELS[s] || s.replace(/_/g, ' ')}
+                  </option>
+                ))}
+                <option value={cohortValue}>{LINKEDIN_COHORT_LABEL}</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="eyebrow block mb-1.5">caller</label>
+              <select
+                value={distCaller}
+                onChange={(e) => setDistCaller(e.target.value)}
+                className="field w-[220px]"
+              >
+                <option value="all">every caller</option>
+                {callerOptions.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.full_name || m.email}
+                  </option>
+                ))}
+                <option value="unassigned">unassigned</option>
+              </select>
+            </div>
+
+            <div className="flex-1" />
+
+            <div className="text-[10.5px] text-ink-2">
+              <span className="text-foreground font-bold">{distTotal}</span> lead
+              {distTotal === 1 ? '' : 's'} in view
+            </div>
+
+            {(distSource !== 'all' || distCaller !== 'all') && (
+              <button
+                onClick={() => {
+                  setDistSource('all');
+                  setDistCaller('all');
+                }}
+                className="text-[11px] text-ink-2 hover:text-primary transition-colors"
+              >
+                reset
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+            <DistributionChart
+              title="status mix"
+              total={distLeads.length}
+              items={statusDistribution.map((item) => ({
+                key: item.status,
+                label: STATUS_LABELS_MAP[item.status] || item.status,
+                count: item.count,
+                percentage: item.percentage,
+                color: STATUS_FILL[item.status] || 'var(--ink-2)',
+              }))}
             />
-          )}
-        />
+            <DistributionChart
+              title="source mix"
+              total={distTotal}
+              items={sourceDistribution.map((item, i) => ({
+                key: item.source,
+                label:
+                  item.source === cohortValue
+                    ? LINKEDIN_COHORT_LABEL
+                    : SOURCE_LABELS[item.source] || item.source.replace(/_/g, ' '),
+                count: item.count,
+                percentage: item.percentage,
+                color:
+                  item.source === cohortValue
+                    ? 'var(--cyan)'
+                    : SOURCE_FILL[i % SOURCE_FILL.length],
+              }))}
+            />
+          </div>
+        </div>
       )}
 
       {/* LinkedIn Contacts. Its own section because these contacts have no status, so
@@ -426,39 +535,6 @@ export default function AnalyticsPage() {
         leadsReceivedLog={leadsReceivedLog}
         showReceived={!isAdmin}
       />
-    </div>
-  );
-}
-
-function DistributionSection<T>({ title, items, renderBar }: {
-  title: string;
-  items: T[];
-  renderBar: (item: T) => React.ReactNode;
-}) {
-  return (
-    <div className="bg-secondary border border-border rounded-xl p-5">
-      <h2 className="text-lg font-semibold text-foreground mb-4">{title}</h2>
-      <div className="space-y-3">
-        {items.map((item, idx) => (
-          <div key={idx}>{renderBar(item)}</div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function BarWithColor({
-  label, count, percentage, colorClass
-}: { label: string; count: number; percentage: number; colorClass: string }) {
-  return (
-    <div key={label}>
-      <div className="flex items-center justify-between mb-1">
-        <span className="text-sm text-muted">{label}</span>
-        <span className="text-sm text-muted">{count} ({percentage}%)</span>
-      </div>
-      <div className="w-full bg-card rounded-full h-2">
-        <div className={`h-2 rounded-full ${colorClass}`} style={{ width: `${percentage}%` }} />
-      </div>
     </div>
   );
 }

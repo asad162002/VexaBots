@@ -151,20 +151,21 @@ function ActivityFeedPage() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-5 flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Activity Feed</h1>
-          <p className="text-sm text-muted mt-0.5">
+          <div className="eyebrow">outreach / log</div>
+          <h1 className="text-[24px] font-bold text-foreground mt-1">activity feed</h1>
+          <p className="text-[11.5px] text-ink-2 mt-1">
             {isAdmin
-              ? `Team activity grouped by member (${activities.length} total activities)`
-              : `Your activity (${activities.length} total activities)`}
+              ? `team activity grouped by member (${activities.length} total)`
+              : `your activity (${activities.length} total)`}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 shrink-0">
           <select
             value={dateFilter}
             onChange={(e) => setDateFilter(e.target.value)}
-            className="px-3 py-1.5 bg-card border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
+            className="field w-[140px]"
           >
             {DATE_FILTERS.map((f) => (
               <option key={f.value} value={f.value}>{f.label}</option>
@@ -172,29 +173,26 @@ function ActivityFeedPage() {
           </select>
           <button
             onClick={fetchActivities}
-            className="text-xs text-muted hover:text-foreground border border-border hover:border-border rounded-lg px-3 py-1.5 transition"
+            className="text-[11.5px] text-ink-2 hover:text-foreground border border-border hover:border-[var(--line-2)] rounded-[3px] px-3 py-[9px] transition-colors"
           >
-            Refresh
+            refresh
           </button>
         </div>
       </div>
 
       {dateFilter !== 'all' && (
-        <p className="mb-3 text-xs text-muted">
-          Showing only the selected period. Older activities exist; switch to All Time to see them.
+        <p className="mb-3 text-[11px] text-ink-2">
+          showing only the selected period, switch to all time for older activity
         </p>
       )}
 
       {groupedActivities.length === 0 ? (
-        <div className="bg-secondary border border-border rounded-xl p-12">
-          <div className="text-center">
-            <Clock className="w-10 h-10 text-muted mx-auto mb-3" />
-            <p className="text-muted">No activities logged yet.</p>
-            <p className="text-muted text-sm mt-1">Log activities from lead detail pages to see them here.</p>
-          </div>
+        <div className="panel py-16 text-center">
+          <Clock className="w-6 h-6 text-ink-3 mx-auto mb-3" />
+          <p className="text-[12px] text-ink-3">no activities logged yet</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {groupedActivities.map((group) => (
             <ActivityGroup
               key={group.profileId}

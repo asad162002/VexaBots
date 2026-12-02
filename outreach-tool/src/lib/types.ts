@@ -112,14 +112,20 @@ export const STATUS_LABELS: Record<LeadStatus, string> = {
   dead: 'Dead',
 };
 
+/**
+ * Console status system: each status is a complete class string (text + border +
+ * tint) so callers never derive one from another. Colour carries meaning, not
+ * decoration: lime is actionable, amber waiting, red blocked, cyan booked,
+ * violet in-flight, grey inert.
+ */
 export const STATUS_COLORS: Record<LeadStatus, string> = {
-  new: 'bg-secondary text-muted',
-  contacted: 'bg-primary/20 text-accent',
-  interested: 'bg-green-100 text-green-700',
-  not_interested: 'bg-red-100 text-red-700',
-  send_info: 'bg-yellow-100 text-yellow-700',
-  meeting_booked: 'bg-purple-100 text-purple-700',
-  dead: 'bg-secondary text-muted',
+  new: 'text-ink-2 border-[var(--line-2)] bg-card',
+  contacted: 'text-violet border-violet/40 bg-violet/10',
+  interested: 'text-lime border-lime/45 bg-lime/10',
+  not_interested: 'text-red border-red/40 bg-red/10',
+  send_info: 'text-amber border-amber/45 bg-amber/10',
+  meeting_booked: 'text-cyan border-cyan/45 bg-cyan/10',
+  dead: 'text-ink-3 border-[var(--line)] bg-card',
 };
 
 // Telnyx Call Log Types

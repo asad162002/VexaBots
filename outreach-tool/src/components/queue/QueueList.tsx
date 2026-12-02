@@ -32,7 +32,7 @@ export default function QueueList({
   onSelect,
 }: QueueListProps) {
   return (
-    <div className="bg-[#0f1011] border border-[rgba(255,255,255,0.06)] rounded-xl p-3 overflow-y-auto max-h-[600px]">
+    <div className="panel p-3 overflow-y-auto max-h-[600px]">
       <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">Queue · {activeLeads.length}</p>
       <div className="relative mb-3">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
@@ -41,7 +41,7 @@ export default function QueueList({
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Search name, phone or email"
-          className="w-full bg-secondary border border-border rounded-xl text-muted placeholder-muted focus:outline-none focus:ring-1 focus:ring-primary h-9 pl-10 pr-3 text-sm"
+          className="w-full panel text-muted placeholder:text-ink-3 focus:outline-none focus:ring-1 focus:ring-primary h-9 pl-10 pr-3 text-sm"
           aria-label="Search leads"
         />
       </div>
@@ -67,28 +67,28 @@ export default function QueueList({
               disabled={callPhase !== 'idle'}
               className={`w-full flex items-center gap-3 p-2.5 rounded-xl text-left transition ${
                 originalIndex === currentIndex
-                  ? 'bg-[#191a1b] border border-[rgba(255,255,255,0.08)]'
-                  : 'hover:bg-[#191a1b]'
+                  ? 'bg-[var(--panel-2)] border border-[rgba(255,255,255,0.08)]'
+                  : 'hover:bg-[var(--panel-2)]'
               } ${isDone ? 'opacity-60' : ''}`}
             >
               <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-medium flex-shrink-0 ${
-                originalIndex === currentIndex ? 'bg-primary text-foreground' : 'bg-[#191a1b] text-muted'
+                originalIndex === currentIndex ? 'bg-primary text-primary-foreground' : 'bg-[var(--panel-2)] text-muted'
               }`}>
                 {initials}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="font-medium text-foreground text-sm truncate">{l.title || 'Untitled'}</div>
-                <div className="text-xs text-muted truncate">{l.owner_name || ''} · {l.phone || ''}</div>
+                <div className="text-[11px] text-ink-2 truncate">{l.owner_name || ''} · {l.phone || ''}</div>
               </div>
               {(assigneeLabel || (isDone && outcomeLabel)) && (
                 <div className="flex flex-col items-end gap-0.5 shrink-0">
                   {assigneeLabel && (
-                    <span className={`text-[10px] ${l.assigned_to ? 'text-accent' : 'text-yellow-400'}`}>
+                    <span className={`text-[10px] ${l.assigned_to ? 'text-accent' : 'text-amber'}`}>
                       {assigneeLabel}
                     </span>
                   )}
                   {isDone && outcomeLabel && (
-                    <span className="text-xs text-green-400">{outcomeLabel}</span>
+                    <span className="text-xs text-lime">{outcomeLabel}</span>
                   )}
                 </div>
               )}

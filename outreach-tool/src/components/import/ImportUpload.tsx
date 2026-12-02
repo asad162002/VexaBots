@@ -29,15 +29,15 @@ export type { Mapping, CsvColumnMapperProps };
 
 export default function ImportUpload({ file, fileType, handleFile, error }: ImportUploadProps) {
   return (
-    <div className="bg-secondary border border-border rounded-xl p-6">
-      <h2 className="text-lg font-semibold text-foreground mb-4">1. Upload File</h2>
+    <div className="panel p-6">
+      <h2 className="text-[13px] font-bold text-foreground mb-3">1. Upload File</h2>
       {!file ? (
-        <label className="flex flex-col items-center justify-center border-2 border-dashed border-border rounded-xl p-8 cursor-pointer hover:border-primary/50 transition">
+        <label className="flex flex-col items-center justify-center border-2 border-dashed border-border rounded-[3px] p-8 cursor-pointer hover:border-primary/50 transition">
           <Upload className="w-8 h-8 text-muted mb-3" />
-          <p className="text-sm text-muted mb-1">
+          <p className="text-[11.5px] text-ink-2 mb-1">
             <span className="text-accent font-medium">Click to upload</span> or drag and drop
           </p>
-          <p className="text-xs text-muted">CSV or JSON file, max 5MB</p>
+          <p className="text-[11px] text-ink-2">CSV or JSON file, max 5MB</p>
           <input type="file" accept=".csv,.json" onChange={handleFile} className="hidden" />
         </label>
       ) : (
@@ -46,18 +46,18 @@ export default function ImportUpload({ file, fileType, handleFile, error }: Impo
             {fileType === 'json' ? (
               <FileJson className="w-5 h-5 text-accent" />
             ) : (
-              <FileText className="w-5 h-5 text-green-400" />
+              <FileText className="w-5 h-5 text-lime" />
             )}
             <div>
-              <p className="text-sm text-foreground font-medium">{file.name}</p>
-              <p className="text-xs text-muted">{(file.size / 1024).toFixed(1)} KB</p>
+              <p className="text-[11.5px] text-foreground font-medium">{file.name}</p>
+              <p className="text-[11px] text-ink-2">{(file.size / 1024).toFixed(1)} KB</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <span className={`text-xs px-2 py-1 rounded ${
               fileType === 'json'
                 ? 'bg-primary/20 text-accent'
-                : 'bg-green-500/20 text-green-300'
+                : 'bg-lime/20 text-lime'
             }`}>
               {fileType.toUpperCase()}
             </span>
@@ -71,14 +71,14 @@ export default function ImportUpload({ file, fileType, handleFile, error }: Impo
 
       {/* Shown whether or not a file is chosen: an import can also be refused
           after the file is picked, for example when Business Name is unmapped. */}
-      {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
+      {error && <p className="mt-3 text-sm text-red">{error}</p>}
     </div>
   );
 }
 
 export function JsonPreviewNotice() {
   return (
-    <div className="bg-primary/20 border border-primary/30 rounded-xl p-4">
+    <div className="note bg-primary/10 border-primary/30 p-4">
       <p className="text-sm text-accent">
         <strong>JSON file detected.</strong> This will auto-map google-maps-scraper format
         and import owner enrichment data (LinkedIn profiles, Apollo emails) into separate tables.
@@ -102,8 +102,8 @@ export function CsvColumnMapper({
   source, setSource, category, setCategory, headers, mappings, previewRows, updateMapping, LEAD_FIELDS,
 }: CsvColumnMapperProps) {
   return (
-    <div className="bg-secondary border border-border rounded-xl p-6">
-      <h2 className="text-lg font-semibold text-foreground mb-4">2. Map Columns</h2>
+    <div className="panel p-6">
+      <h2 className="text-[13px] font-bold text-foreground mb-3">2. Map Columns</h2>
 
       {/* Source selector */}
       <div className="mb-4">
@@ -113,7 +113,7 @@ export function CsvColumnMapper({
         <select
           value={source}
           onChange={(e) => setSource(e.target.value as LeadSource)}
-          className="w-full sm:w-[200px] bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+          className="w-full sm:w-[200px] bg-card border border-border rounded-lg px-3 py-2 text-[11.5px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
         >
           {SOURCE_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value} className="bg-secondary">
@@ -133,9 +133,9 @@ export function CsvColumnMapper({
           value={category}
           onChange={(e) => setCategory(e.target.value)}
           placeholder="Enter category name"
-          className="w-full sm:w-[200px] bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary"
+          className="w-full sm:w-[200px] bg-card border border-border rounded-lg px-3 py-2 text-[11.5px] text-foreground placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-primary"
         />
-        <p className="text-xs text-muted mt-1">Optional: groups these leads together for filtering</p>
+        <p className="text-[11px] text-ink-2 mt-1">Optional: groups these leads together for filtering</p>
       </div>
 
       {/* Preview */}
@@ -143,7 +143,7 @@ export function CsvColumnMapper({
         <CSVPreviewTable headers={headers} rows={previewRows.slice(0, 3)} />
       )}
 
-      <p className="text-xs text-muted mb-3">Map each CSV column to a lead field. Leave unmapped to skip.</p>
+      <p className="text-[11px] text-ink-2 mb-3">Map each CSV column to a lead field. Leave unmapped to skip.</p>
       <div className="space-y-2 max-h-64 overflow-y-auto">
         {headers.map((col, index) => {
           const mapping = mappings[index] || { csvColumn: col, leadField: null };
@@ -152,13 +152,13 @@ export function CsvColumnMapper({
               key={index}
               className="flex items-center gap-3 bg-card rounded-lg px-3 py-2 border border-border"
             >
-              <span className="text-xs text-muted min-w-[120px] truncate flex-1" title={col}>
+              <span className="text-[11px] text-ink-2 min-w-[120px] truncate flex-1" title={col}>
                 {col}
               </span>
               <select
                 value={mapping.leadField ?? ''}
                 onChange={(e) => updateMapping(index, e.target.value || null)}
-                className="bg-secondary border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary w-36"
+                className="bg-secondary border border-border rounded-lg px-2 py-1.5 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary w-36"
               >
                 <option value="" className="bg-secondary">— Skip —</option>
                 {LEAD_FIELDS.map((field) => (
@@ -179,7 +179,7 @@ export function CsvColumnMapper({
 export function CSVPreviewTable({ headers, rows }: { headers: string[]; rows: Record<string, string>[] }) {
   return (
     <div className="mb-4">
-      <p className="text-xs text-muted mb-2">Preview (first {rows.length} rows):</p>
+      <p className="text-[11px] text-ink-2 mb-2">Preview (first {rows.length} rows):</p>
       <div className="overflow-x-auto">
         <table className="w-full text-sm border-collapse">
           <thead>
@@ -187,7 +187,7 @@ export function CSVPreviewTable({ headers, rows }: { headers: string[]; rows: Re
               {headers.map((h) => (
                 <th
                   key={h}
-                  className="text-left px-3 py-2 text-xs text-muted font-medium uppercase tracking-wider whitespace-nowrap"
+                  className="text-left px-3 py-2 text-[11px] text-ink-2 font-medium uppercase tracking-wider whitespace-nowrap"
                 >
                   {h.length > 20 ? h.slice(0, 20) + '...' : h}
                 </th>

@@ -168,15 +168,20 @@ function CallsPage() {
   }
 
   return (
-    <div className="p-6 min-h-screen bg-background">
-      <div className="flex items-start justify-between mb-6">
+    <div>
+      <div className="mb-5 flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Call Dialer</h1>
-          <p className="text-xs text-muted mt-0.5">
-            Every call your callers logged, filtered by caller and by date.
+          <div className="eyebrow">calling / activity</div>
+          <h1 className="text-[24px] font-bold text-foreground mt-1">call dialer</h1>
+          <p className="text-[11.5px] text-ink-2 mt-1">
+            every call your callers logged, filtered by caller and by date
           </p>
         </div>
-        <button onClick={fetchData} className="text-xs text-muted hover:text-foreground transition" title="Refresh">
+        <button
+          onClick={fetchData}
+          className="text-ink-2 hover:text-foreground transition-colors p-1 shrink-0"
+          title="Refresh"
+        >
           <RefreshCw className="w-4 h-4" />
         </button>
       </div>
@@ -189,8 +194,8 @@ function CallsPage() {
       */}
       <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
         <div>
-          <h2 className="text-lg font-semibold text-foreground">{rangeLabel}</h2>
-          <p className="text-xs text-muted mt-0.5">
+          <h2 className="text-[13px] font-bold text-foreground">{rangeLabel}</h2>
+          <p className="text-[11px] text-ink-2 mt-0.5">
             {selectedProfile
               ? `Only ${profiles.find(p => p.id === selectedProfile)?.full_name || profiles.find(p => p.id === selectedProfile)?.email || 'this caller'}'s calls, plus inbound calls, which have no caller.`
               : 'Every caller, including inbound calls, which have no caller.'}
@@ -200,12 +205,12 @@ function CallsPage() {
         <div className="flex flex-wrap items-end gap-3">
           {isAdmin && (
             <div className="flex items-center gap-1.5">
-              <label htmlFor="call-history-caller" className="text-xs text-muted">Caller</label>
+              <label htmlFor="call-history-caller" className="text-[11px] text-ink-2">Caller</label>
               <select
                 id="call-history-caller"
                 value={selectedProfile}
                 onChange={(e) => setSelectedProfile(e.target.value)}
-                className="bg-card border border-border rounded-lg px-2 py-1 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
+                className="bg-card border border-border rounded-lg px-2 py-1 text-[11px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
               >
                 <option value="">All callers</option>
                 {profiles.map(p => (
@@ -217,13 +222,13 @@ function CallsPage() {
             </div>
           )}
           <div className="flex items-center gap-1.5">
-            <label htmlFor="call-history-date" className="text-xs text-muted">Date</label>
+            <label htmlFor="call-history-date" className="text-[11px] text-ink-2">Date</label>
             <input
               id="call-history-date"
               type="date"
               value={dateFrom === dateTo ? dateFrom : ''}
               onChange={(e) => pickDay(e.target.value)}
-              className="bg-card border border-border rounded-lg px-2 py-1 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              className="bg-card border border-border rounded-lg px-2 py-1 text-[11px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           <div className="flex items-center gap-1">
@@ -243,27 +248,27 @@ function CallsPage() {
             ))}
           </div>
           <div className="flex items-center gap-1.5">
-            <label className="text-xs text-muted">From</label>
+            <label className="text-[11px] text-ink-2">From</label>
             <input
               type="date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="bg-card border border-border rounded-lg px-2 py-1 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              className="bg-card border border-border rounded-lg px-2 py-1 text-[11px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           <div className="flex items-center gap-1.5">
-            <label className="text-xs text-muted">To</label>
+            <label className="text-[11px] text-ink-2">To</label>
             <input
               type="date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
-              className="bg-card border border-border rounded-lg px-2 py-1 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              className="bg-card border border-border rounded-lg px-2 py-1 text-[11px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           {(dateFrom || dateTo) && (
             <button
               onClick={() => { setDateFrom(''); setDateTo(''); }}
-              className="text-xs text-muted hover:text-foreground"
+              className="text-[11px] text-ink-2 hover:text-foreground"
             >
               Clear
             </button>
@@ -271,7 +276,7 @@ function CallsPage() {
         </div>
       </div>
 
-      <div className="flex items-center gap-4 mb-3 text-xs text-muted">
+      <div className="flex items-center gap-4 mb-3 text-[11px] text-ink-2">
         <span>{filteredLogs.length} call{filteredLogs.length !== 1 ? 's' : ''}</span>
       </div>
 
@@ -283,17 +288,17 @@ function CallsPage() {
         singleDay={!!dateFrom && dateFrom === dateTo}
       />
 
-      <div className="bg-secondary border border-border rounded-xl overflow-hidden">
+      <div className="panel overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
-                <th className="text-left text-xs font-medium text-muted uppercase tracking-wider px-4 py-2.5">Date</th>
-                <th className="text-left text-xs font-medium text-muted uppercase tracking-wider px-4 py-2.5">Lead</th>
-                <th className="text-left text-xs font-medium text-muted uppercase tracking-wider px-4 py-2.5">Caller</th>
-                <th className="text-left text-xs font-medium text-muted uppercase tracking-wider px-4 py-2.5">To Number</th>
-                <th className="text-left text-xs font-medium text-muted uppercase tracking-wider px-4 py-2.5">Status</th>
-                <th className="text-left text-xs font-medium text-muted uppercase tracking-wider px-4 py-2.5">Duration</th>
+                <th className="text-left eyebrow px-4 py-2 font-normal">Date</th>
+                <th className="text-left eyebrow px-4 py-2 font-normal">Lead</th>
+                <th className="text-left eyebrow px-4 py-2 font-normal">Caller</th>
+                <th className="text-left eyebrow px-4 py-2 font-normal">To Number</th>
+                <th className="text-left eyebrow px-4 py-2 font-normal">Status</th>
+                <th className="text-left eyebrow px-4 py-2 font-normal">Duration</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -309,24 +314,24 @@ function CallsPage() {
                 const missed = isInbound && log.status === 'no_answer';
                 return (
                   <tr key={log.id} className="hover:bg-card/50">
-                    <td className="px-4 py-2.5 text-sm text-muted">
+                    <td className="px-4 py-2.5 text-[11.5px] text-ink-2">
                       {new Date(log.created_at).toLocaleString()}
                     </td>
-                    <td className="px-4 py-2.5 text-sm text-foreground">
+                    <td className="px-4 py-2.5 text-[11.5px] text-foreground">
                       {lead || (isInbound ? log.from_number : 'Unknown Lead')}
                     </td>
-                    <td className="px-4 py-2.5 text-sm text-muted">
+                    <td className="px-4 py-2.5 text-[11.5px] text-ink-2">
                       {isInbound ? 'Inbound' : (caller?.full_name || caller?.email || 'Unknown')}
                     </td>
-                    <td className="px-4 py-2.5 text-sm text-muted">
+                    <td className="px-4 py-2.5 text-[11.5px] text-ink-2">
                       {isInbound ? log.from_number : log.to_number}
                     </td>
                     <td className="px-4 py-2.5">
-                      <span className={`text-xs px-2 py-0.5 rounded-full border ${getStatusColor(log.status)}`}>
+                      <span className={`inline-block whitespace-nowrap text-[10.5px] tracking-[0.06em] uppercase px-2 py-1 rounded-[3px] border ${getStatusColor(log.status)}`}>
                         {missed ? 'Missed inbound' : getStatusLabel(log.status)}
                       </span>
                     </td>
-                    <td className="px-4 py-2.5 text-sm text-muted">
+                    <td className="px-4 py-2.5 text-[11.5px] text-ink-2">
                       {log.duration_seconds ? `${mins}m ${secs}s` : '-'}
                     </td>
                   </tr>
@@ -345,7 +350,7 @@ function CallsPage() {
             {(rangePhrase || selectedProfile) && (
               <button
                 onClick={() => { setDateFrom(''); setDateTo(''); setSelectedProfile(''); }}
-                className="mt-3 text-xs text-muted hover:text-foreground transition"
+                className="mt-3 text-[11px] text-ink-2 hover:text-foreground transition"
               >
                 Show all calls
               </button>

@@ -12,42 +12,39 @@ export default function MemberFunnel({ funnel }: MemberFunnelProps) {
   const calledCount = funnel.contacted + funnel.interested + funnel.send_info + funnel.meeting_booked;
 
   return (
-    <div className="bg-secondary border border-border rounded-xl p-5">
-      <h2 className="text-lg font-semibold text-foreground mb-1 flex items-center gap-2">
-        <svg className="w-5 h-5 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-        </svg>
-        My Conversion Funnel
-      </h2>
-      <p className="text-xs text-muted mb-4">
-        Your lead pipeline from new to meeting booked.
-      </p>
-
-      {/* Top summary stats */}
-      <div className="flex items-center justify-between mb-6">
-        <StatItem value={funnel.total} label="Total" />
-        <ArrowSeparator />
-        <StatItemWithIcon icon={Phone} value={calledCount} label="Called" iconColor="text-accent" valueColor="text-accent" />
-        <ArrowSeparator />
-        <StatItemWithIcon icon={CheckCircle} value={funnel.interested + funnel.send_info + funnel.meeting_booked} label="Interested" iconColor="text-green-400" valueColor="text-green-400" />
-        <ArrowSeparator />
-        <StatItemWithIcon icon={Calendar} value={funnel.meeting_booked} label="Booked" iconColor="text-purple-400" valueColor="text-purple-400" />
+    <div className="panel">
+      <div className="panel-head">
+        <h2 className="text-[12px] font-bold text-foreground">my conversion funnel</h2>
+        <p className="text-[11px] text-ink-2">new to meeting booked</p>
       </div>
 
-      {/* Funnel bars */}
-      <div className="space-y-3">
-        {FUNNEL_STEPS.filter(step => step.key !== 'total').map((step) => {
-          const val = (funnel[step.key as keyof ConversionFunnel] || 0) as number;
-          return (
-            <FunnelBar
-              key={step.key}
-              label={step.label}
-              value={val}
-              total={funnel.total}
-              colorKey={step.key}
-            />
-          );
-        })}
+      <div className="px-4 py-4">
+        {/* Top summary stats */}
+        <div className="flex items-center justify-between mb-5">
+          <StatItem value={funnel.total} label="total" />
+          <ArrowSeparator />
+          <StatItemWithIcon icon={Phone} value={calledCount} label="called" iconColor="text-violet" valueColor="text-violet" />
+          <ArrowSeparator />
+          <StatItemWithIcon icon={CheckCircle} value={funnel.interested + funnel.send_info + funnel.meeting_booked} label="interested" iconColor="text-lime" valueColor="text-lime" />
+          <ArrowSeparator />
+          <StatItemWithIcon icon={Calendar} value={funnel.meeting_booked} label="booked" iconColor="text-cyan" valueColor="text-cyan" />
+        </div>
+
+        {/* Funnel bars */}
+        <div className="space-y-2.5">
+          {FUNNEL_STEPS.filter(step => step.key !== 'total').map((step) => {
+            const val = (funnel[step.key as keyof ConversionFunnel] || 0) as number;
+            return (
+              <FunnelBar
+                key={step.key}
+                label={step.label}
+                value={val}
+                total={funnel.total}
+                colorKey={step.key}
+              />
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -56,8 +53,8 @@ export default function MemberFunnel({ funnel }: MemberFunnelProps) {
 function StatItem({ value, label }: { value: number; label: string }) {
   return (
     <div className="text-center">
-      <p className="text-2xl font-bold text-foreground">{value}</p>
-      <p className="text-xs text-muted">{label}</p>
+      <p className="text-[19px] font-bold text-foreground">{value}</p>
+      <p className="text-[10px] text-ink-3">{label}</p>
     </div>
   );
 }
@@ -71,13 +68,13 @@ function StatItemWithIcon({ icon: Icon, value, label, iconColor, valueColor }: {
 }) {
   return (
     <div className="text-center">
-      <Icon className={`w-6 h-6 ${iconColor || 'text-muted'} mx-auto`} />
-      <p className={`text-xl font-bold ${valueColor || 'text-foreground'}`}>{value}</p>
-      <p className="text-xs text-muted">{label}</p>
+      <Icon className={`w-4 h-4 ${iconColor || 'text-ink-3'} mx-auto`} />
+      <p className={`text-[17px] font-bold ${valueColor || 'text-foreground'}`}>{value}</p>
+      <p className="text-[10px] text-ink-3">{label}</p>
     </div>
   );
 }
 
 function ArrowSeparator() {
-  return <span className="text-muted">→</span>;
+  return <span className="text-ink-3 text-[11px]">/</span>;
 }

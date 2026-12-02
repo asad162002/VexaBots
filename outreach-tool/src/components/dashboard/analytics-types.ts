@@ -152,13 +152,13 @@ export const STATUS_LABELS_DISPLAY: Record<LeadStatus, string> = {
 };
 
 export const STATUS_COLORS: Record<LeadStatus, string> = {
-  new: 'bg-muted',
-  contacted: 'bg-accent',
-  interested: 'bg-green-400',
-  not_interested: 'bg-red-400',
-  send_info: 'bg-yellow-400',
-  meeting_booked: 'bg-purple-400',
-  dead: 'bg-muted',
+  new: 'bg-ink-3',
+  contacted: 'bg-violet',
+  interested: 'bg-lime',
+  not_interested: 'bg-red',
+  send_info: 'bg-amber',
+  meeting_booked: 'bg-cyan',
+  dead: 'bg-ink-3',
 };
 
 export const SOURCE_LABELS: Record<string, string> = {
@@ -174,10 +174,10 @@ export const FUNNEL_STEPS = [
   { key: 'total', label: 'Total Leads' },
   { key: 'new', label: 'New', color: 'text-muted' },
   { key: 'contacted', label: 'Contacted', color: 'text-accent' },
-  { key: 'interested', label: 'Interested', color: 'text-green-400' },
-  { key: 'send_info', label: 'Send Info', color: 'text-yellow-400' },
-  { key: 'meeting_booked', label: 'Meeting Booked', color: 'text-purple-400' },
-  { key: 'not_interested', label: 'Not Interested', color: 'text-red-400' },
+  { key: 'interested', label: 'Interested', color: 'text-lime' },
+  { key: 'send_info', label: 'Send Info', color: 'text-amber' },
+  { key: 'meeting_booked', label: 'Meeting Booked', color: 'text-violet' },
+  { key: 'not_interested', label: 'Not Interested', color: 'text-red' },
   { key: 'dead', label: 'Dead', color: 'text-muted' },
 ];
 

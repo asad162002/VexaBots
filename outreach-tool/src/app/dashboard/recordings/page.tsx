@@ -315,53 +315,54 @@ export default function RecordingsPage() {
 
   return (
     <div className="max-w-7xl">
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Call Recordings</h1>
-          <p className="text-xs text-muted mt-0.5">
-            Every call Telnyx recorded, and what those calls cost.
-            {lastSyncedAt ? ` Synced ${new Date(lastSyncedAt).toLocaleString()}.` : ' Never synced.'}
+          <div className="eyebrow">calling / recordings</div>
+          <h1 className="text-[24px] font-bold text-foreground mt-1">call recordings</h1>
+          <p className="text-[11.5px] text-ink-2 mt-1">
+            every call Telnyx recorded, and what those calls cost
+            {lastSyncedAt ? ` · synced ${new Date(lastSyncedAt).toLocaleString()}` : ' · never synced'}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {!isAdmin && (
-            <span className="text-xs text-yellow-400 bg-yellow-500/10 border border-yellow-500/30 rounded-lg px-3 py-1.5">
-              Admin view only
+            <span className="text-[10px] tracking-[0.14em] uppercase text-amber bg-amber/10 border border-amber/30 rounded-[3px] px-2 py-1">
+              admin only
             </span>
           )}
           <button
             onClick={() => syncNow(false)}
             disabled={syncing}
-            className="flex items-center gap-1.5 bg-primary hover:bg-primary/90 disabled:opacity-50 text-foreground text-sm font-medium rounded-lg px-3 py-2 transition"
+            className="flex items-center gap-1.5 bg-primary text-primary-foreground hover:brightness-110 disabled:bg-card disabled:text-ink-2 disabled:border disabled:border-border font-bold text-[11.5px] rounded-[3px] px-3 py-2 transition disabled:cursor-not-allowed"
           >
-            {syncing ? <Spinner size="sm" /> : <RefreshCw className="w-4 h-4" />}
-            {syncing ? 'Syncing...' : 'Sync from Telnyx'}
+            {syncing ? <Spinner size="sm" /> : <RefreshCw className="w-3.5 h-3.5" />}
+            {syncing ? 'syncing...' : 'sync from telnyx'}
           </button>
         </div>
       </div>
 
       {!telnyxReady && (
-        <div className="mb-4 flex items-center gap-2 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-lg text-sm text-yellow-300">
-          <AlertCircle className="w-4 h-4" />
+        <div className="note mb-4 flex items-center gap-2 bg-amber/10 border-amber/30 text-amber">
+          <AlertCircle className="w-4 h-4 shrink-0" />
           TELNYX_ACCESS_TOKEN is not set on the server, so nothing can be pulled.
         </div>
       )}
 
       {syncMessage && (
-        <div className="mb-4 p-3 bg-secondary border border-border rounded-lg text-sm text-muted">{syncMessage}</div>
+        <div className="note mb-4 bg-card border-border text-[11.5px] text-ink-2">{syncMessage}</div>
       )}
 
       {/* One filter bar for the whole page: the cost panel and the list read the same set. */}
-      <div className="bg-secondary border border-border rounded-xl p-4 mb-4">
+      <div className="panel p-4 mb-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex items-center gap-1.5">
-            <label htmlFor="rec-date" className="text-xs text-muted">Date</label>
+            <label htmlFor="rec-date" className="text-[11px] text-ink-2">Date</label>
             <input
               id="rec-date"
               type="date"
               value={dateFrom === dateTo ? dateFrom : ''}
               onChange={(e) => pickDay(e.target.value)}
-              className="bg-card border border-border rounded-lg px-2 py-1 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              className="bg-card border border-border rounded-lg px-2 py-1 text-[11px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           <div className="flex items-center gap-1">
@@ -381,30 +382,30 @@ export default function RecordingsPage() {
             ))}
           </div>
           <div className="flex items-center gap-1.5">
-            <label className="text-xs text-muted">From</label>
+            <label className="text-[11px] text-ink-2">From</label>
             <input
               type="date"
               value={dateFrom}
               onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
-              className="bg-card border border-border rounded-lg px-2 py-1 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              className="bg-card border border-border rounded-lg px-2 py-1 text-[11px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           <div className="flex items-center gap-1.5">
-            <label className="text-xs text-muted">To</label>
+            <label className="text-[11px] text-ink-2">To</label>
             <input
               type="date"
               value={dateTo}
               onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
-              className="bg-card border border-border rounded-lg px-2 py-1 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              className="bg-card border border-border rounded-lg px-2 py-1 text-[11px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           <div className="flex items-center gap-1.5">
-            <label htmlFor="rec-caller" className="text-xs text-muted">Caller</label>
+            <label htmlFor="rec-caller" className="text-[11px] text-ink-2">Caller</label>
             <select
               id="rec-caller"
               value={selectedProfile}
               onChange={(e) => { setSelectedProfile(e.target.value); setPage(1); }}
-              className="bg-card border border-border rounded-lg px-2 py-1 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
+              className="bg-card border border-border rounded-lg px-2 py-1 text-[11px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
             >
               <option value="">All callers</option>
               {profiles.map((profile) => (
@@ -413,12 +414,12 @@ export default function RecordingsPage() {
             </select>
           </div>
           <div className="flex items-center gap-1.5">
-            <label htmlFor="rec-direction" className="text-xs text-muted">Direction</label>
+            <label htmlFor="rec-direction" className="text-[11px] text-ink-2">Direction</label>
             <select
               id="rec-direction"
               value={direction}
               onChange={(e) => { setDirection(e.target.value as Direction); setPage(1); }}
-              className="bg-card border border-border rounded-lg px-2 py-1 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
+              className="bg-card border border-border rounded-lg px-2 py-1 text-[11px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
             >
               <option value="all">Both</option>
               <option value="outbound">Outbound</option>
@@ -432,10 +433,10 @@ export default function RecordingsPage() {
               value={searchQuery}
               onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
               placeholder="Lead or number"
-              className="bg-card border border-border rounded-lg px-2 py-1 text-xs text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary w-40"
+              className="bg-card border border-border rounded-lg px-2 py-1 text-[11px] text-foreground placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-primary w-40"
             />
           </div>
-          <label className="flex items-center gap-1.5 text-xs text-muted cursor-pointer select-none">
+          <label className="flex items-center gap-1.5 text-[11px] text-ink-2 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={connectedOnly}
@@ -444,7 +445,7 @@ export default function RecordingsPage() {
             />
             Connected only
           </label>
-          <label className="flex items-center gap-1.5 text-xs text-muted cursor-pointer select-none">
+          <label className="flex items-center gap-1.5 text-[11px] text-ink-2 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={recordedOnly}
@@ -460,7 +461,7 @@ export default function RecordingsPage() {
                 setDirection('all'); setSearchQuery(''); setConnectedOnly(false); setRecordedOnly(false);
                 setPage(1);
               }}
-              className="text-xs text-muted hover:text-foreground"
+              className="text-[11px] text-ink-2 hover:text-foreground"
             >
               Clear filters
             </button>
@@ -476,27 +477,27 @@ export default function RecordingsPage() {
       />
 
       <div className="flex items-center justify-between mb-3">
-        <p className="text-xs text-muted">
+        <p className="text-[11px] text-ink-2">
           {filteredCalls.length} call{filteredCalls.length === 1 ? '' : 's'}
           {recordedCount > 0 ? `, ${recordedCount} with a recording` : ''}
           {rangePhrase ? ` ${rangePhrase}` : ''}
         </p>
       </div>
 
-      <div className="bg-secondary border border-border rounded-xl overflow-hidden">
+      <div className="panel overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
-                <th className="text-left text-xs font-medium text-muted uppercase tracking-wider px-4 py-2.5">Date</th>
-                <th className="text-left text-xs font-medium text-muted uppercase tracking-wider px-4 py-2.5">Lead</th>
-                <th className="text-left text-xs font-medium text-muted uppercase tracking-wider px-4 py-2.5">Caller</th>
-                <th className="text-left text-xs font-medium text-muted uppercase tracking-wider px-4 py-2.5">Number</th>
-                <th className="text-left text-xs font-medium text-muted uppercase tracking-wider px-4 py-2.5">Status</th>
-                <th className="text-right text-xs font-medium text-muted uppercase tracking-wider px-4 py-2.5">Talk</th>
-                <th className="text-right text-xs font-medium text-muted uppercase tracking-wider px-4 py-2.5">Billed</th>
-                <th className="text-right text-xs font-medium text-muted uppercase tracking-wider px-4 py-2.5">Cost</th>
-                <th className="text-left text-xs font-medium text-muted uppercase tracking-wider px-4 py-2.5">Recording</th>
+                <th className="text-left eyebrow px-4 py-2 font-normal">Date</th>
+                <th className="text-left eyebrow px-4 py-2 font-normal">Lead</th>
+                <th className="text-left eyebrow px-4 py-2 font-normal">Caller</th>
+                <th className="text-left eyebrow px-4 py-2 font-normal">Number</th>
+                <th className="text-left eyebrow px-4 py-2 font-normal">Status</th>
+                <th className="text-right eyebrow px-4 py-2 font-normal">Talk</th>
+                <th className="text-right eyebrow px-4 py-2 font-normal">Billed</th>
+                <th className="text-right eyebrow px-4 py-2 font-normal">Cost</th>
+                <th className="text-left eyebrow px-4 py-2 font-normal">Recording</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -508,36 +509,36 @@ export default function RecordingsPage() {
                 const player = players[call.id];
 
                 return (
-                  <tr key={call.id} className="hover:bg-card/40 align-top">
-                    <td className="px-4 py-2.5 text-sm text-muted whitespace-nowrap">
+                  <tr key={call.id} className="hover:bg-card align-top">
+                    <td className="px-4 py-2.5 text-[11.5px] text-ink-2 whitespace-nowrap">
                       {new Date(call.created_at).toLocaleString()}
                     </td>
-                    <td className="px-4 py-2.5 text-sm text-foreground">
+                    <td className="px-4 py-2.5 text-[11.5px] text-foreground">
                       {lead || (isInbound ? call.from_number || 'Unknown' : 'Unknown lead')}
                     </td>
-                    <td className="px-4 py-2.5 text-sm text-muted">
+                    <td className="px-4 py-2.5 text-[11.5px] text-ink-2">
                       {isInbound ? 'Inbound' : (caller?.full_name || caller?.email || 'Unknown')}
                     </td>
-                    <td className="px-4 py-2.5 text-sm text-muted whitespace-nowrap">
+                    <td className="px-4 py-2.5 text-[11.5px] text-ink-2 whitespace-nowrap">
                       {isInbound ? call.from_number : call.to_number}
                     </td>
                     <td className="px-4 py-2.5">
-                      <span className={`text-xs px-2 py-0.5 rounded-full border ${getStatusColor(call.status)}`}>
+                      <span className={`inline-block whitespace-nowrap text-[10.5px] tracking-[0.06em] uppercase px-2 py-1 rounded-[3px] border ${getStatusColor(call.status)}`}>
                         {getStatusLabel(call.status)}
                       </span>
                     </td>
-                    <td className="px-4 py-2.5 text-sm text-muted text-right">
+                    <td className="px-4 py-2.5 text-[11.5px] text-ink-2 text-right">
                       {call.duration_seconds ? formatDuration(call.duration_seconds) : '-'}
                     </td>
-                    <td className="px-4 py-2.5 text-sm text-muted text-right">
+                    <td className="px-4 py-2.5 text-[11.5px] text-ink-2 text-right">
                       {call.billed_seconds ? formatDuration(call.billed_seconds) : '-'}
                     </td>
-                    <td className="px-4 py-2.5 text-sm text-foreground text-right">
+                    <td className="px-4 py-2.5 text-[11.5px] text-foreground text-right">
                       {call.cost_usd != null ? formatCost(Number(call.cost_usd)) : '-'}
                     </td>
                     <td className="px-4 py-2.5">
                       {!call.telnyx_recording_id ? (
-                        <span className="text-xs text-muted">Not recorded</span>
+                        <span className="text-[11px] text-ink-2">Not recorded</span>
                       ) : player?.url ? (
                         <div className="space-y-1">
                           <audio src={player.url} controls autoPlay className="h-8 w-56 max-w-full" />
@@ -560,7 +561,7 @@ export default function RecordingsPage() {
                             {player?.loading ? <Spinner size="sm" /> : <Play className="w-3.5 h-3.5" />}
                             {player?.loading ? 'Loading...' : `Play${call.recording_duration_secs ? ` (${formatDuration(call.recording_duration_secs)})` : ''}`}
                           </button>
-                          {player?.error && <p className="text-[11px] text-red-400">{player.error}</p>}
+                          {player?.error && <p className="text-[11px] text-red">{player.error}</p>}
                         </div>
                       )}
                     </td>
@@ -575,7 +576,7 @@ export default function RecordingsPage() {
           <div className="text-center py-12">
             <Phone className="w-12 h-12 text-muted mx-auto mb-3" />
             <p className="text-muted">No calls match these filters.</p>
-            <p className="text-xs text-muted mt-1">Widen the dates, or run a sync to pull the latest from Telnyx.</p>
+            <p className="text-[11px] text-ink-2 mt-1">Widen the dates, or run a sync to pull the latest from Telnyx.</p>
           </div>
         )}
       </div>
@@ -594,7 +595,7 @@ export default function RecordingsPage() {
       )}
 
       {recordedCount === 0 && filteredCalls.length > 0 && (
-        <p className="flex items-center gap-1.5 text-xs text-muted mt-4">
+        <p className="flex items-center gap-1.5 text-[11px] text-ink-2 mt-4">
           <Mic className="w-3.5 h-3.5" />
           No recordings in this filter. Recording is billed per minute on every recorded call, so it is worth knowing.
         </p>

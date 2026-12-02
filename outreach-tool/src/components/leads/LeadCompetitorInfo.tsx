@@ -12,16 +12,16 @@ export default function LeadCompetitorInfo({ lead }: { lead: Lead }) {
   }
 
   return (
-    <div className="bg-secondary border border-border rounded-xl p-5">
+    <div className="panel p-5">
       <h2 className="text-xs font-semibold text-muted uppercase tracking-wider mb-4">Competitors</h2>
       <div className="space-y-2">
         {competitors.map((c: Record<string, unknown>, idx: number) => (
           <div key={idx} className="flex items-center justify-between">
-            <span className="text-sm text-foreground">
+            <span className="text-[11.5px] text-foreground">
               {(c.name as string) ?? 'Unknown'}
             </span>
             {c.reviews != null && (
-              <span className="text-xs text-muted">
+              <span className="text-[11px] text-ink-2">
                 {String(c.reviews)} reviews{c.rating != null && c.reviews != null && ` | ${String(c.rating)}★`}
               </span>
             )}

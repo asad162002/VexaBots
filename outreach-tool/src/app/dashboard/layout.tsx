@@ -4,42 +4,64 @@ import { useAuth } from '@/lib/auth-context';
 import { CallProvider } from '@/components/queue/CallProvider';
 import IncomingCallBanner from '@/components/calls/IncomingCallBanner';
 import LineStatusChip from '@/components/calls/LineStatusChip';
+import ConsoleBackground from '@/components/ui/ConsoleBackground';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { useEffect } from 'react';
-import {
-  LayoutDashboard,
-  Users,
-  Settings,
-  LogOut,
-  Clipboard,
-  Plus,
-  Upload,
-  BarChart3,
-  Clock,
-  Phone,
-  Search,
-  Command,
-  Trash2,
-  CalendarClock,
-  Mic,
-} from 'lucide-react';
 
-const NAV_ITEMS = [
-  { href: '/dashboard', label: 'Leads', icon: LayoutDashboard, exact: true, hiddenFromMembers: true },
-  { href: '/dashboard/calls', label: 'Call Dialer', icon: Phone, hiddenFromMembers: true },
-  { href: '/dashboard/recordings', label: 'Call Recordings', icon: Mic, hiddenFromMembers: true },
-  { href: '/dashboard/my-queue', label: 'My Queue', icon: Clock },
-  { href: '/dashboard/follow-ups', label: 'Follow-ups', icon: CalendarClock },
-  { href: '/dashboard/linkedin-leads', label: 'LinkedIn Leads', icon: Users, hiddenFromMembers: true },
-  { href: '/dashboard/deleted-leads', label: 'Deleted Leads', icon: Trash2, hiddenFromMembers: true },
-  { href: '/dashboard/assignment-log', label: 'Assignment Log', icon: Clipboard, adminOnly: true },
-  { href: '/dashboard/leads/new', label: 'Add Lead', icon: Plus },
-  { href: '/dashboard/import', label: 'Import CSV/JSON', icon: Upload, adminOnly: true },
-  { href: '/dashboard/analytics', label: 'Analytics', icon: BarChart3 },
-  { href: '/dashboard/activity-feed', label: 'Activity Feed', icon: Clock },
-  { href: '/dashboard/settings', label: 'Settings', icon: Settings },
+/**
+ * Nav is grouped the way an operator moves through a shift: the pipeline first,
+ * the calling surfaces second, then the admin and insight surfaces.
+ */
+type NavItem = {
+  href: string;
+  label: string;
+  exact?: boolean;
+  adminOnly?: boolean;
+  hiddenFromMembers?: boolean;
+};
+
+const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
+  {
+    group: 'Pipeline',
+    items: [
+      { href: '/dashboard', label: 'leads', exact: true, hiddenFromMembers: true },
+      { href: '/dashboard/my-queue', label: 'my-queue' },
+      { href: '/dashboard/follow-ups', label: 'follow-ups' },
+      { href: '/dashboard/linkedin-leads', label: 'linkedin-leads', hiddenFromMembers: true },
+      { href: '/dashboard/deleted-leads', label: 'deleted-leads', hiddenFromMembers: true },
+    ],
+  },
+  {
+    group: 'Calling',
+    items: [
+      { href: '/dashboard/calls', label: 'call-dialer', hiddenFromMembers: true },
+      { href: '/dashboard/recordings', label: 'recordings', hiddenFromMembers: true },
+    ],
+  },
+  {
+    group: 'Data',
+    items: [
+      { href: '/dashboard/leads/new', label: 'add-lead' },
+      { href: '/dashboard/import', label: 'import', adminOnly: true },
+      { href: '/dashboard/assignment-log', label: 'assignment-log', adminOnly: true },
+    ],
+  },
+  {
+    group: 'Insight',
+    items: [
+      { href: '/dashboard/analytics', label: 'analytics' },
+      { href: '/dashboard/activity-feed', label: 'activity-feed' },
+      { href: '/dashboard/settings', label: 'settings' },
+    ],
+  },
 ];
+
+function sectionLabel(pathname: string): string {
+  if (pathname === '/dashboard') return 'leads';
+  const seg = pathname.replace('/dashboard/', '').split('/')[0];
+  return seg || 'leads';
+}
 
 export default function DashboardLayout({
   children,
@@ -69,8 +91,9 @@ export default function DashboardLayout({
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: "#08090a" }}>
-        <div className="text-sm" style={{ color: "#8a8f98" }}>Loading...</div>
+      <div className="min-h-screen flex items-center justify-center">
+        <ConsoleBackground />
+        <div className="relative z-10 eyebrow">initialising console...</div>
       </div>
     );
   }
@@ -79,93 +102,118 @@ export default function DashboardLayout({
     return null;
   }
 
+  const section = sectionLabel(pathname);
+
   return (
     <CallProvider>
-      <div className="min-h-screen flex" style={{ background: "#08090a" }}>
-      <aside className="w-60 flex flex-col fixed left-0 top-0 h-screen" style={{ background: "#0f1011", borderRight: "1px solid rgba(255,255,255,0.05)" }}>
-        <div className="flex items-center gap-2.5 px-5 h-14" style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
-          <div className="w-6 h-6 rounded-md flex items-center justify-center" style={{ background: "#5e6ad2" }}>
-            <LayoutDashboard className="w-3.5 h-3.5 text-white" />
-          </div>
-          <span className="text-sm font-medium" style={{ color: "#f7f8f8", letterSpacing: "-0.01em" }}>Vexabots</span>
-          <span className="text-[10px] ml-1" style={{ color: "#62666d" }}>outreach</span>
-        </div>
+      <ConsoleBackground />
+      <div className="relative z-10 h-screen flex flex-col overflow-hidden">
+        {/* top bar */}
+        <header className="flex-none flex items-center gap-4 h-[42px] px-4 border-b border-border bg-background/80 backdrop-blur-md z-30">
+          <Link href="/dashboard" className="flex items-center gap-2.5 shrink-0">
+            <span className="w-5 h-5 grid place-items-center border border-primary text-primary text-[11px] font-bold rounded-[3px]">
+              V
+            </span>
+            <span className="font-bold tracking-tight text-foreground">vexabots</span>
+            <span className="text-[10.5px] tracking-[0.14em] uppercase text-ink-3">outreach</span>
+          </Link>
 
-        <div className="px-3 pt-4 pb-2">
-          <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-md" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.05)" }}>
-            <Search className="w-3.5 h-3.5" style={{ color: "#62666d" }} />
-            <span className="text-xs flex-1" style={{ color: "#62666d" }}>Search...</span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: "rgba(255,255,255,0.05)", color: "#8a8f98", border: "1px solid rgba(255,255,255,0.05)" }}>⌘K</span>
+          <div className="text-[11.5px] text-ink-2 truncate">
+            / <span className="text-primary">{section}</span>
           </div>
-        </div>
 
-        <nav className="flex-1 py-2 px-3 space-y-0.5 overflow-y-auto">
-          {NAV_ITEMS.filter(item => {
-            if (isAdmin) return true;
-            if (item.adminOnly) return false;
-            if (item.hiddenFromMembers) return false;
-            return true;
-          }).map((item) => {
-            const Icon = item.icon;
-            const isActive = item.exact
-              ? pathname === item.href
-              : pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] transition"
-                style={{
-                  background: isActive ? "rgba(94,106,210,0.15)" : "transparent",
-                  color: isActive ? "#f7f8f8" : "#8a8f98",
-                  fontWeight: isActive ? 510 : 400,
-                  borderLeft: isActive ? "2px solid #5e6ad2" : "2px solid transparent",
-                }}
+          <div className="flex-1" />
+
+          <div className="flex items-center gap-2 text-[10.5px] text-ink-2 border border-border rounded-[3px] px-2 py-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary shadow-[0_0_8px_var(--lime)]" />
+            {isAdmin ? 'admin' : 'member'}
+          </div>
+        </header>
+
+        <div className="flex flex-1 min-h-0">
+          {/* sidebar */}
+          <aside className="w-[196px] shrink-0 border-r border-border bg-secondary/60 backdrop-blur-sm flex flex-col min-h-0">
+            <nav className="py-3 flex-1 overflow-y-auto">
+              {NAV_GROUPS.map(({ group, items }) => {
+                const visible = items.filter(item => {
+                  if (isAdmin) return true;
+                  if (item.adminOnly) return false;
+                  if (item.hiddenFromMembers) return false;
+                  return true;
+                });
+                if (visible.length === 0) return null;
+                return (
+                  <div key={group} className="mb-1">
+                    <div className="eyebrow px-4 pt-3 pb-1.5">{group}</div>
+                    {visible.map(item => {
+                      const isActive = item.exact
+                        ? pathname === item.href
+                        : pathname.startsWith(item.href);
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          className={`flex items-center gap-2 px-4 py-[7px] text-[12px] border-l-2 transition-colors ${
+                            isActive
+                              ? 'text-primary bg-primary/10 border-primary'
+                              : 'text-ink-2 border-transparent hover:text-foreground hover:bg-card'
+                          }`}
+                        >
+                          <span className="text-ink-3">{isActive ? '>' : '/'}</span>
+                          {item.label}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </nav>
+
+            <div className="flex-none border-t border-border px-4 py-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-6 h-6 grid place-items-center text-[11px] font-bold rounded-[3px] bg-primary/15 text-primary">
+                  {user.email?.charAt(0).toUpperCase() ?? '?'}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[11.5px] text-ink-2 truncate" title={user.email ?? ''}>
+                    {user.email}
+                  </p>
+                  <p className="text-[10px] text-ink-3 uppercase tracking-[0.14em]">
+                    {isAdmin ? 'admin' : 'member'}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={signOut}
+                className="mt-2 w-full text-left text-[11.5px] text-ink-2 hover:text-red transition-colors"
               >
-                <Icon className="w-4 h-4" style={{ color: isActive ? "#7170ff" : "#62666d" }} />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="px-3 py-3" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-          {/* Whether a callback can reach this browser at all, on any dashboard page. */}
-          <div className="px-0">
-            <LineStatusChip />
-          </div>
-          <div className="flex items-center gap-2.5 px-2 py-1.5">
-            <div className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-medium" style={{ background: "rgba(94,106,210,0.2)", color: "#7170ff" }}>
-              {user.email?.charAt(0).toUpperCase() ?? '?'}
+                [ sign out ]
+              </button>
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-[12px] font-medium truncate" style={{ color: "#d0d6e0" }}>{user.email}</p>
-              <p className="text-[10px]" style={{ color: "#62666d" }}>{isAdmin ? 'Admin' : 'Member'}</p>
-            </div>
-          </div>
-          <button
-            onClick={signOut}
-            className="flex items-center gap-2 w-full mt-1 px-2.5 py-1.5 text-[12px] rounded-md transition"
-            style={{ color: "#8a8f98" }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.03)")}
-            onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            Sign out
-          </button>
-        </div>
-      </aside>
+          </aside>
 
-      <main className="ml-60 flex-1 min-h-screen">
-        <div className="px-8 py-6 max-w-[1280px] mx-auto">
-          {children}
+          {/* main */}
+          <main className="flex-1 min-w-0 overflow-y-auto">
+            <div className="px-6 py-5">{children}</div>
+          </main>
         </div>
-      </main>
+
+        {/* status bar */}
+        <footer className="flex-none flex items-center gap-5 h-[30px] px-4 border-t border-border bg-background/85 backdrop-blur-md z-30 text-[11px] text-ink-2">
+          <span>
+            section <span className="text-ink-2">{section}</span>
+          </span>
+          <span className="hidden sm:inline">
+            role <span className="text-ink-2">{isAdmin ? 'admin' : 'member'}</span>
+          </span>
+          <span className="flex-1" />
+          <LineStatusChip />
+        </footer>
+      </div>
 
       {/* One phone line for the whole dashboard, so an inbound call can be answered
           from any page, and one banner to answer it with. */}
       <IncomingCallBanner />
-      </div>
     </CallProvider>
   );
 }

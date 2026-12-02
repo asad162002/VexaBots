@@ -18,7 +18,7 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
 
 export default function DialPad({ onDigit, lastDigit, disabled = false }: DialPadProps) {
   return (
-    <div className="bg-secondary border border-border rounded-xl p-2">
+    <div className="panel p-2">
       <div className="grid grid-cols-3 gap-1.5">
         {KEYS.map((key) => (
           <button
@@ -27,7 +27,7 @@ export default function DialPad({ onDigit, lastDigit, disabled = false }: DialPa
             disabled={disabled}
             onClick={() => onDigit(key)}
             aria-label={`Send ${key}`}
-            className="min-h-[40px] rounded-lg bg-card border border-border text-foreground text-sm font-semibold hover:bg-[#1f1f2b] active:bg-primary disabled:opacity-40 disabled:cursor-not-allowed transition"
+            className="min-h-[40px] rounded-lg bg-card border border-border text-foreground text-sm font-semibold hover:bg-[var(--panel-3)] active:bg-primary disabled:opacity-40 disabled:cursor-not-allowed transition"
           >
             {key}
           </button>

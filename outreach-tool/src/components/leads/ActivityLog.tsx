@@ -34,7 +34,7 @@ export default function ActivityLog({
   setActivityFollowUp,
 }: ActivityLogProps) {
   return (
-    <div className="bg-secondary border border-border rounded-xl p-5">
+    <div className="panel p-5">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-xs font-semibold text-muted uppercase tracking-wider">Activity Log</h2>
         <button
@@ -62,7 +62,7 @@ export default function ActivityLog({
       )}
 
       {activities.length === 0 ? (
-        <p className="text-sm text-muted">No activities logged yet.</p>
+        <p className="text-[11.5px] text-ink-2">No activities logged yet.</p>
       ) : (
         <div className="space-y-4">
           {activities.map((activity) => {
@@ -132,14 +132,14 @@ function ActivityForm({
           type="date"
           value={activityFollowUp}
           onChange={(e) => setActivityFollowUp(e.target.value)}
-          className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+          className="w-full bg-card border border-border rounded-lg px-3 py-2 text-[11.5px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
         />
       </div>
       <div className="flex gap-2">
         <button
           onClick={onSave}
           disabled={contentError}
-          className="px-4 py-2 bg-green-600 hover:bg-green-500 disabled:bg-green-800 text-foreground font-semibold rounded-lg text-sm transition disabled:cursor-not-allowed"
+          className="px-4 py-2 bg-primary text-on-fill hover:brightness-110 disabled:bg-card disabled:text-ink-2 font-bold rounded-lg text-sm transition disabled:cursor-not-allowed"
         >
           Save
         </button>
@@ -164,12 +164,12 @@ function ActivityItem({
   createdAt: string;
 }) {
   const typeColors: Record<string, string> = {
-    call: 'bg-background0/20 text-muted',
+    call: 'bg-card text-muted',
     text: 'bg-primary/20 text-accent',
-    email: 'bg-purple-500/20 text-purple-400',
-    meeting: 'bg-green-500/20 text-green-400',
+    email: 'bg-violet/20 text-violet',
+    meeting: 'bg-lime/20 text-lime',
   };
-  const color = typeColors[activity.activity_type] || 'bg-background0/20 text-muted';
+  const color = typeColors[activity.activity_type] || 'bg-card text-muted';
 
   return (
     <div className="border-b border-border last:border-0 pb-3 last:pb-0">
@@ -182,17 +182,17 @@ function ActivityItem({
               {activity.activity_type.charAt(0).toUpperCase() + activity.activity_type.slice(1)}
             </span>
             {activity.outcome && (
-              <span className="text-xs text-muted">{activity.outcome}</span>
+              <span className="text-[11px] text-ink-2">{activity.outcome}</span>
             )}
           </div>
-          <p className="text-sm text-muted break-words">{activity.content}</p>
+          <p className="text-[11.5px] text-ink-2 break-words">{activity.content}</p>
           {activity.next_follow_up_at && (
             <p className="text-xs text-accent mt-1">
               Next follow-up: {new Date(activity.next_follow_up_at).toLocaleDateString()}
             </p>
           )}
         </div>
-        <div className="text-right text-xs text-muted shrink-0">
+        <div className="text-right text-[11px] text-ink-2 shrink-0">
           <p>{profileName}</p>
           {createdAt}
         </div>
@@ -227,7 +227,7 @@ function SelectField({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+        className="w-full bg-card border border-border rounded-lg px-3 py-2 text-[11.5px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value} className="bg-secondary">
@@ -258,7 +258,7 @@ function InputField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary"
+        className="w-full bg-card border border-border rounded-lg px-3 py-2 text-[11.5px] text-foreground placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-primary"
       />
     </div>
   );
@@ -283,7 +283,7 @@ function TextareaField({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         rows={3}
-        className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+        className="w-full bg-card border border-border rounded-lg px-3 py-2 text-[11.5px] text-foreground placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-primary resize-none"
       />
     </div>
   );

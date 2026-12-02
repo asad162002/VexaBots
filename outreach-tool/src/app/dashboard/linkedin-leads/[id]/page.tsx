@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Save, Mail, ExternalLink, User, Building2, FileText, Calendar, Phone } from 'lucide-react';
-import CallDialer from '@/components/CallDialer';
 
 interface LinkedInLead {
   id: string;
@@ -120,7 +119,7 @@ export default function LinkedInLeadDetailPage({ params }: { params: Promise<{ i
 
       <div className="space-y-6">
         {/* Main Info */}
-        <div className="bg-secondary border border-border rounded-xl p-6">
+        <div className="panel p-6">
           <div className="flex items-start justify-between mb-4">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-primary/20 rounded-lg flex items-center justify-center">
@@ -136,7 +135,7 @@ export default function LinkedInLeadDetailPage({ params }: { params: Promise<{ i
 
             <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${
               lead.source === 'apollo_enrichment'
-                ? 'bg-purple-500/20 text-purple-300'
+                ? 'bg-violet/20 text-violet'
                 : 'bg-primary/20 text-accent'
             }`}>
               {lead.source?.replace('_', ' ') || 'Unknown'}
@@ -218,7 +217,7 @@ export default function LinkedInLeadDetailPage({ params }: { params: Promise<{ i
 
           {/* Timeline */}
           <div className="mt-6 pt-4 border-t border-border">
-            <div className="flex items-center gap-2 text-xs text-muted">
+            <div className="flex items-center gap-2 text-[11px] text-ink-2">
               <Calendar className="w-3.5 h-3.5" />
               <span>
                 Added: {new Date(lead.created_at).toLocaleString()}
@@ -236,28 +235,28 @@ export default function LinkedInLeadDetailPage({ params }: { params: Promise<{ i
         </div>
 
         {/* Notes */}
-        <div className="bg-secondary border border-border rounded-xl p-6">
+        <div className="panel p-6">
           <label className="block text-sm font-medium text-foreground mb-2">
             Notes
           </label>
-          <p className="text-xs text-muted mb-3">
+          <p className="text-[11px] text-ink-2 mb-3">
             Add notes about this lead - your observations, follow-up plans, or any context.
           </p>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={6}
-            className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition resize-none"
+            className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-[11.5px] text-foreground placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition resize-none"
             placeholder="Enter your notes here..."
           />
           {notesError && (
-            <p className="mt-2 text-sm text-red-400">{notesError}</p>
+            <p className="mt-2 text-sm text-red">{notesError}</p>
           )}
           <div className="flex items-center justify-between mt-4">
             <button
               onClick={saveNotes}
               disabled={saving || notes === lead.notes}
-              className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary disabled:bg-primary text-foreground font-medium rounded-lg text-sm transition disabled:cursor-not-allowed"
+              className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground hover:brightness-110 disabled:bg-card disabled:text-ink-2 font-medium rounded-lg text-sm transition disabled:cursor-not-allowed"
             >
               {saving ? (
                 <>
@@ -275,7 +274,7 @@ export default function LinkedInLeadDetailPage({ params }: { params: Promise<{ i
               )}
             </button>
             {notes !== lead.notes && (
-              <span className="text-xs text-muted">Unsaved changes</span>
+              <span className="text-[11px] text-ink-2">Unsaved changes</span>
             )}
           </div>
         </div>
@@ -286,7 +285,7 @@ export default function LinkedInLeadDetailPage({ params }: { params: Promise<{ i
 
 function CheckCircleIcon() {
   return (
-    <svg className="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <svg className="w-4 h-4 text-lime" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
     </svg>
   );

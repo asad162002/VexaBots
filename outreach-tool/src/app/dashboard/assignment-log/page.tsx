@@ -171,25 +171,26 @@ export default function AssignmentLogPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="mb-5 flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Assignment Log</h1>
-          <p className="text-sm text-muted mt-0.5">
-            Every lead assignment, grouped by day. Reassignments are kept, not overwritten.
+          <div className="eyebrow">outreach / audit</div>
+          <h1 className="text-[24px] font-bold text-foreground mt-1">assignment log</h1>
+          <p className="text-[11.5px] text-ink-2 mt-1">
+            every lead assignment by day, reassignments kept not overwritten
           </p>
         </div>
         {!isAdmin && (
-          <div className="text-xs text-yellow-400 bg-yellow-500/10 border border-yellow-500/30 rounded-lg px-3 py-1.5">
-            Showing assignments made to you
+          <div className="text-[10px] tracking-[0.14em] uppercase text-amber bg-amber/10 border border-amber/30 rounded-[3px] px-2 py-1 shrink-0">
+            showing yourself
           </div>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 mb-4">
+      <div className="flex flex-wrap items-center gap-2 mb-3">
         <select
           value={sourceFilter}
           onChange={(e) => setSourceFilter(e.target.value as typeof sourceFilter)}
-          className="px-3 py-1.5 bg-card border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
+          className="field w-[190px]"
         >
           <option value="all">All Sources ({counts.all})</option>
           <option value="leads">Google Maps ({counts.leads})</option>
@@ -199,7 +200,7 @@ export default function AssignmentLogPage() {
         <select
           value={dateFilter}
           onChange={(e) => setDateFilter(e.target.value)}
-          className="px-3 py-1.5 bg-card border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
+          className="field w-[150px]"
         >
           <option value="all">All Time</option>
           <option value="30d">Last 30 Days</option>
@@ -209,48 +210,36 @@ export default function AssignmentLogPage() {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-16">
-          <div className="flex items-center gap-3 text-muted">
-            <Spinner size="md" />
-            <span>Loading assignment log...</span>
-          </div>
+        <div className="flex items-center justify-center gap-3 py-16 text-[11.5px] text-ink-2">
+          <Spinner size="md" />
+          <span>loading assignment log...</span>
         </div>
       ) : error ? (
-        <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 text-sm text-red-400">
-          {error}
-        </div>
+        <div className="note bg-red/10 border-red/30 text-red">{error}</div>
       ) : groups.length === 0 ? (
-        <div className="bg-secondary border border-border rounded-xl p-12">
-          <div className="text-center">
-            <div className="w-12 h-12 rounded-full bg-card flex items-center justify-center mx-auto mb-4">
-              <svg className="w-6 h-6 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-2 2l2-2-2-2M9 12l2 2 2-2" />
-              </svg>
-            </div>
-            <p className="text-muted font-medium mb-1">No assignments yet</p>
-            <p className="text-muted text-sm">Assign leads to team members to see the log here.</p>
-          </div>
+        <div className="panel py-12 text-center">
+          <p className="text-[12px] text-ink-2">no assignments yet</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {groups.map((group) => {
             const isOpen = expandedDates[group.day] ?? false;
             const assignees = Array.from(new Set(group.items.map((i) => i.assigned_to)));
             const sources = Array.from(new Set(group.items.map((i) => i.leadTable)));
 
             return (
-              <div key={group.day} className="bg-secondary border border-border rounded-xl overflow-hidden">
+              <div key={group.day} className="panel overflow-hidden">
                 <button
                   onClick={() => setExpandedDates((prev) => ({ ...prev, [group.day]: !isOpen }))}
-                  className="w-full flex items-center justify-between p-4 text-left hover:bg-[#1f1f25] transition"
+                  className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-card transition-colors"
                 >
                   <div className="flex items-center gap-3">
                     {isOpen
-                      ? <ChevronDown className="w-4 h-4 text-muted shrink-0" />
-                      : <ChevronRight className="w-4 h-4 text-muted shrink-0" />}
+                      ? <ChevronDown className="w-3.5 h-3.5 text-ink-3 shrink-0" />
+                      : <ChevronRight className="w-3.5 h-3.5 text-ink-3 shrink-0" />}
                     <div>
-                      <p className="text-sm font-medium text-foreground">{group.day}</p>
-                      <p className="text-xs text-muted mt-0.5">
+                      <p className="text-[12px] font-bold text-foreground">{group.day}</p>
+                      <p className="text-[11px] text-ink-2 mt-0.5">
                         {group.items.length} assignment{group.items.length !== 1 ? 's' : ''}
                         {' · '}
                         {assignees.length === 1
@@ -258,50 +247,50 @@ export default function AssignmentLogPage() {
                           : `to ${assignees.length} members`}
                         {' · '}
                         {sources.length === 1
-                          ? (sources[0] === 'linkedin_leads' ? 'LinkedIn' : 'Google Maps')
+                          ? (sources[0] === 'linkedin_leads' ? 'linkedin' : 'google maps')
                           : `${sources.length} sources`}
                       </p>
                     </div>
                   </div>
-                  <span className="text-xs text-muted">{group.latest ? formatTime(group.latest) : ''}</span>
+                  <span className="text-[11px] text-ink-2 shrink-0">{group.latest ? formatTime(group.latest) : ''}</span>
                 </button>
 
                 {isOpen && (
-                  <div className="border-t border-border">
-                    <table className="w-full text-sm">
+                  <div className="border-t border-border bg-[var(--panel-2)] overflow-x-auto">
+                    <table className="w-full text-[11.5px]">
                       <thead>
                         <tr className="border-b border-border">
-                          <th className="text-left px-4 py-2 text-xs font-semibold text-muted uppercase tracking-wider">Lead</th>
-                          <th className="text-left px-4 py-2 text-xs font-semibold text-muted uppercase tracking-wider">Source</th>
-                          <th className="text-left px-4 py-2 text-xs font-semibold text-muted uppercase tracking-wider">Assigned To</th>
-                          <th className="text-left px-4 py-2 text-xs font-semibold text-muted uppercase tracking-wider">Previous</th>
-                          <th className="text-left px-4 py-2 text-xs font-semibold text-muted uppercase tracking-wider">Assigned By</th>
-                          <th className="text-left px-4 py-2 text-xs font-semibold text-muted uppercase tracking-wider">Time</th>
-                          <th className="text-left px-4 py-2 text-xs font-semibold text-muted uppercase tracking-wider">Notes</th>
+                          <th className="text-left px-4 py-2 eyebrow font-normal">lead</th>
+                          <th className="text-left px-4 py-2 eyebrow font-normal">source</th>
+                          <th className="text-left px-4 py-2 eyebrow font-normal">assigned to</th>
+                          <th className="text-left px-4 py-2 eyebrow font-normal">previous</th>
+                          <th className="text-left px-4 py-2 eyebrow font-normal">assigned by</th>
+                          <th className="text-left px-4 py-2 eyebrow font-normal">time</th>
+                          <th className="text-left px-4 py-2 eyebrow font-normal">notes</th>
                         </tr>
                       </thead>
                       <tbody>
                         {group.items.map((entry) => (
-                          <tr key={entry.id} className="border-b border-border last:border-0 hover:bg-[#1f1f25] transition align-top">
-                            <td className="px-4 py-3 text-foreground max-w-[220px] truncate">
+                          <tr key={entry.id} className="border-b border-border last:border-0 hover:bg-card transition-colors align-top">
+                            <td className="px-4 py-2.5 text-foreground max-w-[220px] truncate">
                               {entry.leadTitle || 'Untitled'}
                             </td>
-                            <td className="px-4 py-3">
-                              <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold whitespace-nowrap ${
+                            <td className="px-4 py-2.5">
+                              <span className={`text-[9.5px] tracking-[0.14em] uppercase px-1.5 py-[1px] rounded-[3px] border whitespace-nowrap ${
                                 entry.leadTable === 'linkedin_leads'
-                                  ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
-                                  : 'bg-primary/20 text-accent border border-primary/30'
+                                  ? 'bg-violet/20 text-violet border-violet/30'
+                                  : 'bg-cyan/20 text-cyan border-cyan/30'
                               }`}>
-                                {entry.leadTable === 'linkedin_leads' ? 'LinkedIn' : 'Google Maps'}
+                                {entry.leadTable === 'linkedin_leads' ? 'linkedin' : 'google maps'}
                               </span>
                             </td>
-                            <td className="px-4 py-3 text-foreground">{nameFor(entry.assigned_to)}</td>
-                            <td className="px-4 py-3 text-muted">{nameFor(entry.previous_assignee)}</td>
-                            <td className="px-4 py-3 text-foreground">{nameFor(entry.assigned_by)}</td>
-                            <td className="px-4 py-3 text-muted text-xs whitespace-nowrap">
+                            <td className="px-4 py-2.5 text-foreground">{nameFor(entry.assigned_to)}</td>
+                            <td className="px-4 py-2.5 text-ink-3">{nameFor(entry.previous_assignee)}</td>
+                            <td className="px-4 py-2.5 text-ink-2">{nameFor(entry.assigned_by)}</td>
+                            <td className="px-4 py-2.5 text-ink-3 text-[10.5px] whitespace-nowrap">
                               {formatTime(entry.assigned_at)}
                             </td>
-                            <td className="px-4 py-3 text-muted max-w-xs truncate" title={entry.notes ?? ''}>
+                            <td className="px-4 py-2.5 text-ink-3 max-w-xs truncate" title={entry.notes ?? ''}>
                               {entry.notes || '-'}
                             </td>
                           </tr>

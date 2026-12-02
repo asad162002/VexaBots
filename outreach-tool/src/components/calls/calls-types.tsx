@@ -32,15 +32,15 @@ export interface CallLog {
 }
 
 export const STATUS_COLORS: Record<string, string> = {
-  answered: 'bg-green-500/20 text-green-400 border-green-500/30',
-  busy: 'bg-orange-500/20 text-orange-400 border-orange-500/30',
-  no_answer: 'bg-red-500/20 text-red-400 border-red-500/30',
-  voicemail: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
-  initiated: 'bg-background0/20 text-muted border-border/30',
+  answered: 'bg-lime/20 text-lime border-lime/30',
+  busy: 'bg-amber/20 text-amber border-amber/30',
+  no_answer: 'bg-red/20 text-red border-red/30',
+  voicemail: 'bg-amber/20 text-amber border-amber/30',
+  initiated: 'bg-card text-muted border-border/30',
   ringing: 'bg-primary/20 text-accent border-primary/30',
-  disconnected: 'bg-background0/20 text-muted border-border/30',
-  completed: 'bg-background0/20 text-muted border-border/30',
-  default: 'bg-background0/20 text-muted border-border/30',
+  disconnected: 'bg-card text-muted border-border/30',
+  completed: 'bg-card text-muted border-border/30',
+  default: 'bg-card text-muted border-border/30',
 };
 
 export const STATUS_LABELS: Record<string, string> = {

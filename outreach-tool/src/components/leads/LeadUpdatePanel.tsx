@@ -32,10 +32,10 @@ export default function LeadUpdatePanel({
   saving,
 }: LeadUpdatePanelProps) {
   const selectClassName =
-    "w-full bg-card border border-border rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition";
+    "w-full bg-card border border-border rounded-lg px-3 py-2.5 text-[11.5px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition";
 
   return (
-    <div className="bg-secondary border border-border rounded-xl p-5 sticky top-6">
+    <div className="panel p-5 sticky top-6">
       <h2 className="text-xs font-semibold text-muted uppercase tracking-wider mb-4">Update</h2>
 
       <div className="mb-4">
@@ -67,7 +67,7 @@ export default function LeadUpdatePanel({
       <button
         onClick={onSave}
         disabled={saving}
-        className="w-full bg-primary hover:bg-primary active:bg-accent disabled:bg-primary text-foreground font-semibold rounded-lg px-4 py-2.5 text-sm transition disabled:cursor-not-allowed"
+        className="w-full bg-primary text-primary-foreground hover:brightness-110 active:brightness-95 disabled:bg-card disabled:text-ink-2 disabled:border disabled:border-border font-bold rounded-lg px-4 py-2.5 text-sm transition disabled:cursor-not-allowed"
       >
         {saving ? 'Saving...' : 'Save Changes'}
       </button>
@@ -77,7 +77,7 @@ export default function LeadUpdatePanel({
 
 function DateInfo({ lead }: { lead: Lead }) {
   return (
-    <div className="text-xs text-muted mb-4 space-y-1">
+    <div className="text-[11px] text-ink-2 mb-4 space-y-1">
       {lead.last_contacted_at && (
         <p>Last contacted: {new Date(lead.last_contacted_at).toLocaleString()}</p>
       )}

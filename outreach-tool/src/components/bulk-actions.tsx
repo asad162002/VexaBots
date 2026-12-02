@@ -39,76 +39,78 @@ export default function BulkActions({
 
   if (selectedCount === 0) return null;
 
+  const fieldClass =
+    'w-full bg-card border border-border rounded-[3px] px-3 py-2 text-[12px] text-foreground placeholder:text-ink-3 focus:outline-none focus:border-primary transition-colors';
+
   return (
     <>
       {/* Bulk action toolbar */}
-      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-10">
-        <div className="flex items-center gap-3 bg-secondary border border-border rounded-xl px-4 py-3 shadow-lg shadow-black/30">
-          <span className="text-sm text-muted">
-            <span className="font-medium text-foreground">{selectedCount}</span> selected
+      <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-10">
+        <div className="flex items-center gap-3 bg-secondary border border-[var(--line-2)] rounded-[3px] px-4 py-2.5">
+          <span className="text-[11.5px] text-ink-2">
+            <span className="font-bold text-primary">{selectedCount}</span> selected
           </span>
 
-          <div className="w-px h-5 bg-card" />
+          <div className="w-px h-5 bg-border" />
 
           <button
             onClick={() => setShowAssignModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-foreground bg-primary hover:bg-primary rounded-lg transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-[11.5px] font-bold text-primary-foreground bg-primary hover:brightness-110 rounded-[3px] transition"
           >
-            <UserPlus className="w-4 h-4" />
-            Assign
+            <UserPlus className="w-3.5 h-3.5" />
+            assign
           </button>
 
           <button
             onClick={onArchive}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-red-400 hover:bg-red-500/10 rounded-lg transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-[11.5px] text-red hover:bg-red/10 rounded-[3px] transition"
           >
-            <Trash2 className="w-4 h-4" />
-            Archive
+            <Trash2 className="w-3.5 h-3.5" />
+            archive
           </button>
 
           <button
             onClick={onClear}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted hover:text-foreground hover:bg-card rounded-lg transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-[11.5px] text-ink-2 hover:text-foreground hover:bg-card rounded-[3px] transition"
           >
-            <X className="w-4 h-4" />
-            Clear
+            <X className="w-3.5 h-3.5" />
+            clear
           </button>
         </div>
       </div>
 
       {/* Assign Modal */}
       {showAssignModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-secondary border border-border rounded-xl p-6 w-full max-w-md mx-4">
-            <h3 className="text-lg font-semibold text-foreground mb-4">
-              Assign {selectedCount} lead{selectedCount !== 1 ? 's' : ''}
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-secondary border border-[var(--line-2)] rounded-[3px] p-6 w-full max-w-md">
+            <div className="eyebrow mb-1">bulk assign</div>
+            <h3 className="text-[15px] font-bold text-foreground mb-4">
+              assign {selectedCount} lead{selectedCount !== 1 ? 's' : ''}
             </h3>
 
-            <div className="space-y-3">
+            <div className="space-y-2 max-h-[40vh] overflow-y-auto">
               {profiles.map((profile) => (
                 <button
                   key={profile.id}
                   onClick={() => handleAssign(profile.id)}
                   disabled={submitting}
-                  className="w-full flex items-center gap-3 p-3 text-left bg-card hover:bg-[#333336] rounded-lg transition disabled:opacity-50"
+                  className="w-full flex items-center gap-3 p-3 text-left bg-card border border-border hover:border-primary/40 hover:bg-[var(--panel-3)] rounded-[3px] transition disabled:opacity-50"
                 >
-                  <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-xs font-bold text-foreground">
+                  <div className="w-7 h-7 rounded-[3px] bg-primary/15 flex items-center justify-center text-[11px] font-bold text-primary shrink-0">
                     {profile.full_name?.charAt(0) || profile.email?.charAt(0) || '?'}
                   </div>
                   <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground truncate">
-                    {profile.full_name || profile.email}
-                  </p>
-                  <p className="text-xs text-muted capitalize">{profile.role}</p>
+                    <p className="text-[12px] text-foreground truncate">
+                      {profile.full_name || profile.email}
+                    </p>
+                    <p className="text-[11px] text-ink-2 capitalize">{profile.role}</p>
                   </div>
                 </button>
               ))}
             </div>
 
             <div className="mt-4">
-              <label className="block text-xs font-medium text-muted mb-1.5 uppercase tracking-wide">
-                How many? (leave empty for all)
-              </label>
+              <label className="eyebrow block mb-1.5">how many? (empty = all)</label>
               <input
                 type="number"
                 value={assignQuantity}
@@ -116,20 +118,18 @@ export default function BulkActions({
                 placeholder="e.g. 50"
                 min="1"
                 max={selectedCount}
-                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
+                className={fieldClass}
               />
             </div>
 
             <div className="mt-4">
-              <label className="block text-xs font-medium text-muted mb-1.5 uppercase tracking-wide">
-                Notes (optional)
-              </label>
+              <label className="eyebrow block mb-1.5">notes (optional)</label>
               <textarea
                 value={assignNotes}
                 onChange={(e) => setAssignNotes(e.target.value)}
-                placeholder="Add a note about this assignment..."
+                placeholder="add a note about this assignment..."
                 rows={2}
-                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition resize-none"
+                className={`${fieldClass} resize-none`}
               />
             </div>
 
@@ -137,9 +137,9 @@ export default function BulkActions({
               <button
                 onClick={() => setShowAssignModal(false)}
                 disabled={submitting}
-                className="px-4 py-2 text-sm text-muted hover:text-foreground hover:bg-card rounded-lg transition"
+                className="px-4 py-2 text-[11.5px] text-ink-2 hover:text-foreground hover:bg-card rounded-[3px] transition"
               >
-                Cancel
+                cancel
               </button>
             </div>
           </div>

@@ -105,20 +105,20 @@ export default function AddLeadPage() {
     <div className="max-w-2xl mx-auto">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-foreground">Add Lead</h1>
-        <p className="text-sm text-muted mt-1">
+        <p className="text-[11.5px] text-ink-2 mt-1">
           Manually add a business to your outreach pipeline.
         </p>
       </div>
 
-      <div className="bg-secondary border border-border rounded-xl p-6">
+      <div className="panel p-6">
         {error && (
-          <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-sm text-red-400">
+          <div className="mb-4 p-3 bg-red/10 border border-red/30 rounded-lg text-sm text-red">
             {error}
           </div>
         )}
 
         {success && (
-          <div className="mb-4 p-3 bg-green-500/10 border border-green-500/30 rounded-lg text-sm text-green-400">
+          <div className="mb-4 p-3 bg-lime/10 border border-lime/30 rounded-lg text-sm text-lime">
             Lead added successfully. Redirecting...
           </div>
         )}
@@ -128,7 +128,7 @@ export default function AddLeadPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-muted mb-1.5 uppercase tracking-wide">
-                Business Name <span className="text-red-400">*</span>
+                Business Name <span className="text-red">*</span>
               </label>
               <input
                 type="text"
@@ -136,20 +136,20 @@ export default function AddLeadPage() {
                 value={form.title}
                 onChange={handleChange}
                 placeholder="ABC Construction Co."
-                className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
+                className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-[11.5px] text-foreground placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
                 required
               />
             </div>
 
             <div>
               <label className="block text-xs font-medium text-muted mb-1.5 uppercase tracking-wide">
-                Source <span className="text-red-400">*</span>
+                Source <span className="text-red">*</span>
               </label>
               <select
                 name="source"
                 value={form.source}
                 onChange={handleChange}
-                className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
+                className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-[11.5px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
               >
                 {SOURCE_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value} className="bg-secondary">
@@ -172,7 +172,7 @@ export default function AddLeadPage() {
                 value={form.phone}
                 onChange={handleChange}
                 placeholder="+92 300 1234567"
-                className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
+                className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-[11.5px] text-foreground placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
               />
             </div>
 
@@ -186,7 +186,7 @@ export default function AddLeadPage() {
                 value={form.website}
                 onChange={handleChange}
                 placeholder="https://example.com"
-                className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
+                className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-[11.5px] text-foreground placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
               />
             </div>
           </div>
@@ -202,7 +202,7 @@ export default function AddLeadPage() {
                 value={form.city}
                 onChange={handleChange}
                 placeholder="Islamabad"
-                className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
+                className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-[11.5px] text-foreground placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
               />
             </div>
 
@@ -216,7 +216,7 @@ export default function AddLeadPage() {
                 value={form.country_code}
                 onChange={handleChange}
                 placeholder="PK"
-                className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
+                className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-[11.5px] text-foreground placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
               />
             </div>
           </div>
@@ -236,7 +236,7 @@ export default function AddLeadPage() {
                   value={form.owner_name}
                   onChange={handleChange}
                   placeholder="John Manager"
-                  className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
+                  className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-[11.5px] text-foreground placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
                 />
               </div>
 
@@ -250,7 +250,7 @@ export default function AddLeadPage() {
                   value={form.owner_role}
                   onChange={handleChange}
                   placeholder="Owner / Director"
-                  className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
+                  className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-[11.5px] text-foreground placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
                 />
               </div>
             </div>
@@ -266,7 +266,7 @@ export default function AddLeadPage() {
                   value={form.owner_linkedin_url}
                   onChange={handleChange}
                   placeholder="https://linkedin.com/in/..."
-                  className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
+                  className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-[11.5px] text-foreground placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
                 />
               </div>
 
@@ -278,7 +278,7 @@ export default function AddLeadPage() {
                   name="company_size_estimate"
                   value={form.company_size_estimate}
                   onChange={handleChange}
-                  className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
+                  className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-[11.5px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
                 >
                   <option value="" className="bg-secondary">Select...</option>
                   {SIZE_OPTIONS.map((s) => (
@@ -306,7 +306,7 @@ export default function AddLeadPage() {
                   value={form.place_id}
                   onChange={handleChange}
                   placeholder="ChIJ... (from Google Maps)"
-                  className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
+                  className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-[11.5px] text-foreground placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
                 />
               </div>
 
@@ -323,7 +323,7 @@ export default function AddLeadPage() {
                 onChange={handleChange}
                 placeholder="Any notes about this lead..."
                 rows={3}
-                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary resize-none transition"
+                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-[11.5px] text-foreground placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary resize-none transition"
               />
             </div>
           </div>
@@ -332,7 +332,7 @@ export default function AddLeadPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="bg-primary hover:bg-primary active:bg-accent disabled:bg-primary text-foreground font-semibold rounded-lg px-6 py-2.5 text-sm transition disabled:cursor-not-allowed"
+              className="bg-primary text-primary-foreground hover:brightness-110 active:brightness-95 disabled:bg-card disabled:text-ink-2 disabled:border disabled:border-border font-bold rounded-lg px-6 py-2.5 text-sm transition disabled:cursor-not-allowed"
             >
               {submitting ? 'Adding...' : 'Add Lead'}
             </button>

@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth-context';
 import Spinner from '@/components/ui/spinner';
 import { Users, Shield, AlertCircle, CheckCircle, UserPlus, Copy } from 'lucide-react';
-import TeamMemberRow, { type TelnyxCredential } from '@/components/dashboard/TeamMemberRow';
+import TeamMemberRow, { TEAM_HEAD_GRID, type TelnyxCredential } from '@/components/dashboard/TeamMemberRow';
 
 import { type Profile } from '@/lib/types';
 import { authFetch } from '@/lib/auth-fetch';
@@ -154,18 +154,18 @@ export default function SettingsPage() {
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-bold text-foreground">Settings</h1>
-        <p className="text-sm text-muted mt-0.5">Manage your team and account settings.</p>
+        <p className="text-[11.5px] text-ink-2 mt-0.5">Manage your team and account settings.</p>
       </div>
 
       {/* Current User Card */}
-      <div className="bg-secondary border border-border rounded-xl p-5">
+      <div className="panel p-5">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-foreground font-bold">
             {user?.email?.charAt(0).toUpperCase() ?? '?'}
           </div>
           <div>
             <h2 className="text-foreground font-semibold">{user?.email}</h2>
-            <p className="text-sm text-muted">
+            <p className="text-[11.5px] text-ink-2">
               {currentUserProfile?.role === 'admin' ? 'Admin' : 'Member'} · Joined {
                 currentUserProfile?.created_at
                   ? new Date(currentUserProfile.created_at).toLocaleDateString()
@@ -175,8 +175,8 @@ export default function SettingsPage() {
           </div>
         </div>
         {isAdmin && (
-          <div className="flex items-center gap-2 text-sm text-accent bg-primary/10 border border-primary/20 rounded-lg px-3 py-2">
-            <Shield className="w-4 h-4" />
+          <div className="note flex items-center gap-2 bg-primary/10 border-primary/30 text-lime">
+            <Shield className="w-4 h-4 shrink-0" />
             <span>You are an admin. You can manage team members.</span>
           </div>
         )}
@@ -184,28 +184,38 @@ export default function SettingsPage() {
 
       {/* Team Members */}
       {isAdmin && (
-        <div className="bg-secondary border border-border rounded-xl p-5">
-          <h2 className="text-lg font-semibold text-foreground mb-1 flex items-center gap-2">
-            <Users className="w-5 h-5 text-muted" />
-            Team Members
-            <span className="text-sm font-normal text-muted">({profiles.length})</span>
-          </h2>
-          <p className="text-xs text-muted mb-4">Manage who has access to the outreach tool.</p>
+        <div className="panel">
+          <div className="flex items-center justify-between gap-4 px-4 py-3 border-b border-border">
+            <div>
+              <div className="eyebrow">access</div>
+              <h2 className="text-[14px] font-bold text-foreground flex items-center gap-2 mt-0.5">
+                <Users className="w-4 h-4 text-ink-3" />
+                team members
+                <span className="text-[12px] font-normal text-ink-3">({profiles.length})</span>
+              </h2>
+            </div>
+            <p className="text-[11px] text-ink-3 hidden sm:block">
+              who can use the outreach tool, and which line each of them calls from
+            </p>
+          </div>
+
           {loading ? (
-            <div className="flex items-center justify-center py-8">
-              <div className="flex items-center gap-3 text-muted">
-                <Spinner size="md" />
-                <span>Loading team members...</span>
-              </div>
+            <div className="flex items-center justify-center gap-3 py-12 text-ink-3 text-[11.5px]">
+              <Spinner size="md" />
+              loading team members...
             </div>
           ) : profiles.length === 0 ? (
-            <div className="text-center py-8">
-              <Users className="w-8 h-8 text-muted mx-auto mb-3" />
-              <p className="text-muted text-sm">No team members yet.</p>
-              <p className="text-muted text-xs mt-1">Add members below to get started.</p>
+            <div className="text-center py-12">
+              <p className="text-ink-3 text-[12px]">no team members yet</p>
             </div>
           ) : (
-            <div className="space-y-2">
+            <>
+              <div className={`${TEAM_HEAD_GRID} px-4 py-2 bg-card border-b border-border`}>
+                <div className="eyebrow">member</div>
+                <div className="eyebrow">caller-id</div>
+                <div className="eyebrow">credential</div>
+                <div className="eyebrow text-right">action</div>
+              </div>
               {profiles.map((profile) => (
                 <TeamMemberRow
                   key={profile.id}
@@ -222,19 +232,22 @@ export default function SettingsPage() {
                   onCredentialChange={handleCredentialChange}
                 />
               ))}
-            </div>
+              <div className="px-4 py-2.5 text-[11px] text-ink-2 border-t border-border">
+                a member with no credential assigned cannot place calls
+              </div>
+            </>
           )}
         </div>
       )}
 
       {/* Non-admin info */}
       {!isAdmin && (
-        <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-5">
+        <div className="note bg-amber/10 border-amber/30 p-5">
           <div className="flex items-start gap-3">
-            <Shield className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
+            <Shield className="w-5 h-5 text-amber flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm text-yellow-300 mb-1">Member Access</p>
-              <p className="text-xs text-muted">
+              <p className="text-sm text-amber mb-1">Member Access</p>
+              <p className="text-[11px] text-ink-2">
                 You can view and update leads assigned to you. Contact an admin for access to team management features.
               </p>
             </div>
@@ -244,24 +257,24 @@ export default function SettingsPage() {
 
       {/* Invite Member */}
       {isAdmin && (
-        <div className="bg-secondary border border-border rounded-xl p-5">
-          <h2 className="text-lg font-semibold text-foreground mb-1 flex items-center gap-2">
+        <div className="panel p-5">
+          <h2 className="text-[13px] font-bold text-foreground mb-1 flex items-center gap-2">
             <UserPlus className="w-5 h-5 text-muted" />
             Invite Team Member
           </h2>
-          <p className="text-xs text-muted mb-4">
+          <p className="text-[11px] text-ink-2 mb-4">
             Add a new member to the team. A password will be generated for them.
           </p>
           {inviteError && (
-            <div className="mb-3 flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/30 rounded-lg">
-              <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0" />
-              <p className="text-sm text-red-400">{inviteError}</p>
+            <div className="mb-3 flex items-center gap-2 p-3 bg-red/10 border border-red/30 rounded-lg">
+              <AlertCircle className="w-4 h-4 text-red flex-shrink-0" />
+              <p className="text-sm text-red">{inviteError}</p>
             </div>
           )}
           {inviteSuccess && (
-            <div className="mb-3 flex items-center gap-2 p-3 bg-green-500/10 border border-green-500/30 rounded-lg">
-              <CheckCircle className="w-4 h-4 text-green-400 flex-shrink-0" />
-              <p className="text-sm text-green-400">{inviteSuccess}</p>
+            <div className="mb-3 flex items-center gap-2 p-3 bg-lime/10 border border-lime/30 rounded-lg">
+              <CheckCircle className="w-4 h-4 text-lime flex-shrink-0" />
+              <p className="text-sm text-lime">{inviteSuccess}</p>
               {invitePassword && (
                 <div className="mt-1 flex items-center gap-2">
                   <code className="text-sm font-mono bg-secondary px-2 py-1 rounded text-foreground">{invitePassword}</code>
@@ -286,7 +299,7 @@ export default function SettingsPage() {
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
                 placeholder="colleague@company.com"
-                className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
+                className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-[11.5px] text-foreground placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
               />
             </div>
             <div>
@@ -298,7 +311,7 @@ export default function SettingsPage() {
                 value={inviteName}
                 onChange={(e) => setInviteName(e.target.value)}
                 placeholder="John Smith"
-                className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
+                className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-[11.5px] text-foreground placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
               />
             </div>
             <div>
@@ -308,7 +321,7 @@ export default function SettingsPage() {
               <select
                 value={inviteRole}
                 onChange={(e) => setInviteRole(e.target.value as 'admin' | 'member')}
-                className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
+                className="w-full bg-card border border-border rounded-lg px-3 py-2.5 text-[11.5px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
               >
                 <option value="member">Member (can view and update leads)</option>
                 <option value="admin">Admin (full access)</option>
@@ -317,7 +330,7 @@ export default function SettingsPage() {
             <button
               type="submit"
               disabled={inviting || !inviteEmail.trim()}
-              className="bg-primary hover:bg-primary disabled:bg-primary text-foreground font-semibold rounded-lg px-4 py-2.5 text-sm transition disabled:cursor-not-allowed"
+              className="bg-primary text-primary-foreground hover:brightness-110 disabled:bg-card disabled:text-ink-2 disabled:border disabled:border-border font-bold rounded-lg px-4 py-2.5 text-sm transition disabled:cursor-not-allowed"
             >
               {inviting ? 'Adding...' : 'Add Team Member'}
             </button>

@@ -169,8 +169,8 @@ export default function CallDialer({ lead, onCallEnd }: CallDialerProps) {
 
   if (!lead.phone) {
     return (
-      <div className="bg-[#13131a] border border-[#23232e] rounded-xl p-3">
-        <p className="text-sm text-muted">This lead has no phone number.</p>
+      <div className="bg-[var(--panel)] border border-[var(--line-2)] rounded-[3px] p-3">
+        <p className="text-[11.5px] text-ink-2">This lead has no phone number.</p>
       </div>
     );
   }
@@ -178,16 +178,16 @@ export default function CallDialer({ lead, onCallEnd }: CallDialerProps) {
   const isError = status === 'error';
 
   return (
-    <div className="bg-[#13131a] border border-[#23232e] rounded-xl p-3">
+    <div className="bg-[var(--panel)] border border-[var(--line-2)] rounded-[3px] p-3">
       <div className="space-y-3">
         {/* Status pill + phone number */}
         <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-[#14261c] text-green-400 border border-green-500/30">
-            <span className="w-1.5 h-1.5 rounded-full bg-green-400"></span>
+          <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-[rgba(200,247,81,0.10)] text-lime border border-lime/30">
+            <span className="w-1.5 h-1.5 rounded-full bg-lime"></span>
             Ready
           </span>
-          <div className="flex items-center gap-1 text-xs text-muted">
-            <span className="w-6 h-6 rounded bg-[#1d1d28] flex items-center justify-center">
+          <div className="flex items-center gap-1 text-[11px] text-ink-2">
+            <span className="w-6 h-6 rounded bg-[var(--panel-3)] flex items-center justify-center">
               <Phone className="w-3 h-3" />
             </span>
           </div>
@@ -200,32 +200,32 @@ export default function CallDialer({ lead, onCallEnd }: CallDialerProps) {
 
         {/* Info cards: local time, attempts, last call */}
         <div className="grid grid-cols-3 gap-1.5 text-center">
-          <div className="bg-secondary border border-border rounded-xl py-2">
+          <div className="bg-secondary border border-border rounded-[3px] py-2">
             <div className="text-[10px] text-muted uppercase">Local time</div>
-            <div className="text-xs text-muted">{localTimeDisplay} PT</div>
+            <div className="text-[11px] text-ink-2">{localTimeDisplay} PT</div>
           </div>
-          <div className="bg-secondary border border-border rounded-xl py-2">
+          <div className="bg-secondary border border-border rounded-[3px] py-2">
             <div className="text-[10px] text-muted uppercase">Attempts</div>
-            <div className="text-xs text-muted">0</div>
+            <div className="text-[11px] text-ink-2">0</div>
           </div>
-          <div className="bg-secondary border border-border rounded-xl py-2">
+          <div className="bg-secondary border border-border rounded-[3px] py-2">
             <div className="text-[10px] text-muted uppercase">Last call</div>
-            <div className="text-xs text-muted">Never</div>
+            <div className="text-[11px] text-ink-2">Never</div>
           </div>
         </div>
 
         {/* Business hours warning */}
         {isOutsideBusinessHours && (
-          <div className="flex items-center gap-1.5 text-xs text-yellow-400">
+          <div className="flex items-center gap-1.5 text-xs text-amber">
             <span>&#9888;</span>
             <span>Outside business hours</span>
           </div>
         )}
 
         {/* Caller ID field */}
-        <div className="bg-secondary border border-border rounded-xl px-3 py-2">
-          <div className="flex items-center gap-2 text-xs text-muted">
-            <CheckCircle className="w-3 h-3 text-green-500/60" />
+        <div className="bg-secondary border border-border rounded-[3px] px-3 py-2">
+          <div className="flex items-center gap-2 text-[11px] text-ink-2">
+            <CheckCircle className="w-3 h-3 text-lime/60" />
             <span>Calling from +1 910-661-0871 (verified)</span>
           </div>
         </div>
@@ -238,7 +238,7 @@ export default function CallDialer({ lead, onCallEnd }: CallDialerProps) {
               value={altPhone}
               onChange={(e) => setAltPhone(e.target.value)}
               placeholder={lead.phone || "Enter alternate number"}
-              className="w-full bg-secondary border border-border rounded-xl px-3 py-2 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full bg-secondary border border-border rounded-[3px] px-3 py-2 text-[11.5px] text-foreground placeholder:text-ink-3 focus:outline-none focus:border-primary"
               aria-label="Alternate phone number"
             />
           </div>
@@ -249,7 +249,7 @@ export default function CallDialer({ lead, onCallEnd }: CallDialerProps) {
           <button
             onClick={handleStartCall}
             disabled={isCalling}
-            className="w-full flex items-center justify-center gap-2 bg-[#16a34a] hover:bg-[#15803d] active:bg-[#14532d] disabled:bg-[#1a2a1a] disabled:border disabled:border-[#2b2b3a] text-foreground font-semibold rounded-xl px-4 py-2.5 text-sm transition disabled:cursor-not-allowed"
+            className="w-full flex items-center justify-center gap-2 bg-primary hover:brightness-110 active:brightness-95 disabled:bg-card disabled:text-ink-2 disabled:border disabled:border-border text-primary-foreground font-bold rounded-[3px] px-4 py-2.5 text-sm transition disabled:cursor-not-allowed"
           >
             {isCalling ? (
               <>
@@ -270,10 +270,10 @@ export default function CallDialer({ lead, onCallEnd }: CallDialerProps) {
           <div className="flex items-center justify-center gap-1.5">
             <button
               onClick={toggleMute}
-              className={`p-2 rounded-xl text-xs transition flex items-center justify-center ${
+              className={`p-2 rounded-[3px] text-xs transition flex items-center justify-center ${
                 isMuted
-                  ? 'bg-[#4a1a1a] border border-[#f87171] text-[#f87171]'
-                  : 'bg-secondary border border-border text-muted hover:bg-[#1f1f2b] hover:text-foreground'
+                  ? 'bg-[rgba(240,86,74,0.15)] border border-[var(--red)] text-[var(--red)]'
+                  : 'bg-secondary border border-border text-muted hover:bg-[var(--panel-3)] hover:text-foreground'
               }`}
               title={isMuted ? 'Unmute microphone' : 'Mute microphone (M)'}
             >
@@ -282,10 +282,10 @@ export default function CallDialer({ lead, onCallEnd }: CallDialerProps) {
 
             <button
               onClick={toggleHold}
-              className={`p-2 rounded-xl text-xs transition flex items-center justify-center ${
+              className={`p-2 rounded-[3px] text-xs transition flex items-center justify-center ${
                 isHeld
-                  ? 'bg-primary text-foreground'
-                  : 'bg-secondary border border-border text-muted hover:bg-[#1f1f2b] hover:text-foreground'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-secondary border border-border text-muted hover:bg-[var(--panel-3)] hover:text-foreground'
               }`}
               title={isHeld ? 'Resume call' : 'Hold call'}
             >
@@ -294,10 +294,10 @@ export default function CallDialer({ lead, onCallEnd }: CallDialerProps) {
 
             <button
               onClick={() => setShowKeypad((v) => !v)}
-              className={`p-2 rounded-xl text-xs transition flex items-center justify-center ${
+              className={`p-2 rounded-[3px] text-xs transition flex items-center justify-center ${
                 showKeypad
-                  ? 'bg-primary text-foreground'
-                  : 'bg-secondary border border-border text-muted hover:bg-[#1f1f2b] hover:text-foreground'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-secondary border border-border text-muted hover:bg-[var(--panel-3)] hover:text-foreground'
               }`}
               title={showKeypad ? 'Hide dial pad' : 'Dial pad (send digits)'}
               aria-label="Toggle dial pad"
@@ -320,7 +320,7 @@ export default function CallDialer({ lead, onCallEnd }: CallDialerProps) {
 
         {/* Volume sliders (mic + speaker) */}
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-xs text-muted">
+          <div className="flex items-center gap-1.5 text-[11px] text-ink-2">
             <Mic className="w-3 h-3" />
             <input
               type="range"
@@ -329,11 +329,11 @@ export default function CallDialer({ lead, onCallEnd }: CallDialerProps) {
               step="0.01"
               value={micVolume}
               onChange={(e) => setMicVolume(parseFloat(e.target.value))}
-              className="w-full h-1.5 bg-[#1a1a23] rounded cursor-pointer slider"
+              className="w-full h-1.5 bg-[var(--panel-3)] rounded cursor-pointer slider"
               aria-label="Microphone volume"
             />
           </div>
-          <div className="flex items-center gap-1.5 text-xs text-muted">
+          <div className="flex items-center gap-1.5 text-[11px] text-ink-2">
             <Volume2 className="w-3 h-3" />
             <input
               type="range"
@@ -342,7 +342,7 @@ export default function CallDialer({ lead, onCallEnd }: CallDialerProps) {
               step="0.01"
               value={remoteVolume}
               onChange={(e) => setVolume(parseFloat(e.target.value))}
-              className="w-full h-1.5 bg-[#1a1a23] rounded cursor-pointer slider"
+              className="w-full h-1.5 bg-[var(--panel-3)] rounded cursor-pointer slider"
               aria-label="Speaker volume"
             />
           </div>
@@ -359,7 +359,7 @@ export default function CallDialer({ lead, onCallEnd }: CallDialerProps) {
         {inCall && (
           <button
             onClick={handleEndCall}
-            className="w-full flex items-center justify-center gap-2 bg-[#f87171] hover:bg-[#ef4444] active:bg-[#dc2626] text-foreground font-semibold rounded-xl px-4 py-2.5 text-sm transition"
+            className="w-full flex items-center justify-center gap-2 bg-red text-on-fill hover:brightness-110 active:brightness-95 font-bold rounded-[3px] px-4 py-2.5 text-sm transition"
             title="End call"
           >
             <PhoneOff className="w-4 h-4" />
@@ -369,7 +369,7 @@ export default function CallDialer({ lead, onCallEnd }: CallDialerProps) {
 
         {/* Connecting/ringing status */}
         {(status === 'connecting' || status === 'ringing') && (
-          <div className="flex items-center justify-center gap-2 text-yellow-400">
+          <div className="flex items-center justify-center gap-2 text-amber">
             <Clock className="w-4 h-4 animate-pulse" />
             <span>{message || 'Connecting...'}</span>
           </div>
@@ -377,9 +377,9 @@ export default function CallDialer({ lead, onCallEnd }: CallDialerProps) {
 
         {/* Call ended */}
         {callFinished && (
-          <div className="flex items-center gap-2 p-3 bg-[#1a1a23] border border-[#2a2a36] rounded-xl">
+          <div className="flex items-center gap-2 p-3 bg-[var(--panel-3)] border border-[var(--line-2)] rounded-[3px]">
             <CheckCircle className="w-4 h-4 text-muted" />
-            <span className="text-sm text-muted">
+            <span className="text-[11.5px] text-ink-2">
               Call ended.
             </span>
           </div>
@@ -387,9 +387,9 @@ export default function CallDialer({ lead, onCallEnd }: CallDialerProps) {
 
         {/* Error */}
         {isError && (
-          <div className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/30 rounded-xl">
-            <AlertCircle className="w-4 h-4 text-red-400" />
-            <span className="text-sm text-red-400">{message}</span>
+          <div className="flex items-center gap-2 p-3 bg-red/10 border border-red/30 rounded-[3px]">
+            <AlertCircle className="w-4 h-4 text-red" />
+            <span className="text-sm text-red">{message}</span>
           </div>
         )}
       </div>

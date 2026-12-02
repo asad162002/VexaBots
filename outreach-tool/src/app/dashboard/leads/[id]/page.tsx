@@ -7,8 +7,6 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { recordAssignmentHistory } from '@/lib/record-assignment';
 import Spinner from '@/components/ui/spinner';
-import CallDialer from '@/components/CallDialer';
-import { useCall } from '@/components/queue/CallProvider';
 import LeadHeader from '@/components/leads/LeadHeader';
 import LeadUpdatePanel from '@/components/leads/LeadUpdatePanel';
 import LeadQuickInfo from '@/components/leads/LeadQuickInfo';
@@ -254,8 +252,8 @@ function LeadDetailInner({ params }: { params: Promise<{ id: string }> }) {
 
   if (error || !lead) {
     return (
-      <div className="bg-secondary border border-[#27272b] rounded-xl p-12 text-center bg-background">
-        <p className="text-red-400 mb-3">{error || 'Lead not found'}</p>
+      <div className="bg-secondary border border-[var(--line)] rounded-xl p-12 text-center bg-background">
+        <p className="text-red mb-3">{error || 'Lead not found'}</p>
         <button
           onClick={() => router.push('/dashboard')}
           className="text-accent hover:text-accent font-medium text-sm"
@@ -271,7 +269,7 @@ function LeadDetailInner({ params }: { params: Promise<{ id: string }> }) {
       {/* Back button */}
       <button
         onClick={() => router.push('/dashboard')}
-        className="mb-5 text-sm text-muted hover:text-foreground transition flex items-center gap-1.5"
+        className="mb-5 text-[11.5px] text-ink-2 hover:text-foreground transition flex items-center gap-1.5"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -280,13 +278,13 @@ function LeadDetailInner({ params }: { params: Promise<{ id: string }> }) {
       </button>
 
       {error && (
-        <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-sm text-red-400">
+        <div className="mb-4 p-3 bg-red/10 border border-red/30 rounded-lg text-sm text-red">
           {error}
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left column: main info + dialer */}
+        {/* Left column: main info */}
         <div className="lg:col-span-2 space-y-5">
           <LeadHeader
             lead={lead}
@@ -299,15 +297,6 @@ function LeadDetailInner({ params }: { params: Promise<{ id: string }> }) {
             saving={saving}
             onBookMeeting={() => setShowBookMeeting(true)}
           />
-
-          {/* Call Dialer */}
-          {lead.phone && (
-            <div className="mt-6">
-              <CallDialer
-                lead={lead}
-              />
-            </div>
-          )}
 
           {/* Cal.com Booking Modal */}
           <CalComModal

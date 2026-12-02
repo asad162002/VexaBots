@@ -40,13 +40,13 @@ export default function Pagination({
   const last = Math.min(current * pageSize, total);
 
   const buttonBase =
-    'min-w-8 h-8 px-2 rounded-lg text-sm flex items-center justify-center transition disabled:opacity-40 disabled:cursor-not-allowed';
+    'min-w-8 h-8 px-2 rounded-[3px] text-[11.5px] flex items-center justify-center transition disabled:opacity-40 disabled:cursor-not-allowed';
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-secondary border border-border rounded-xl px-4 py-3 mt-4">
-      <p className="text-xs text-muted">
-        Showing <span className="text-foreground font-medium">{first}-{last}</span> of{' '}
-        <span className="text-foreground font-medium">{total}</span> {itemLabel}
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-secondary border border-border rounded-[3px] px-4 py-3 mt-4">
+      <p className="text-[11px] text-ink-3">
+        showing <span className="text-foreground">{first}-{last}</span> of{' '}
+        <span className="text-foreground">{total}</span> {itemLabel}
       </p>
 
       <div className="flex items-center gap-1">
@@ -55,14 +55,14 @@ export default function Pagination({
           onClick={() => onPageChange(current - 1)}
           disabled={disabled || current <= 1}
           aria-label="Previous page"
-          className={`${buttonBase} text-muted hover:text-foreground hover:bg-card`}
+          className={`${buttonBase} text-ink-2 hover:text-foreground hover:bg-card`}
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
 
         {pageWindow(current, pageCount).map((entry, index) =>
           entry === null ? (
-            <span key={`gap-${index}`} className="px-1 text-xs text-muted">
+            <span key={`gap-${index}`} className="px-1 text-[11px] text-ink-3">
               ...
             </span>
           ) : (
@@ -74,8 +74,8 @@ export default function Pagination({
               aria-current={entry === current ? 'page' : undefined}
               className={`${buttonBase} ${
                 entry === current
-                  ? 'bg-primary text-foreground font-semibold'
-                  : 'text-muted hover:text-foreground hover:bg-card'
+                  ? 'bg-primary text-primary-foreground font-bold'
+                  : 'text-ink-2 hover:text-foreground hover:bg-card'
               }`}
             >
               {entry}
@@ -88,7 +88,7 @@ export default function Pagination({
           onClick={() => onPageChange(current + 1)}
           disabled={disabled || current >= pageCount}
           aria-label="Next page"
-          className={`${buttonBase} text-muted hover:text-foreground hover:bg-card`}
+          className={`${buttonBase} text-ink-2 hover:text-foreground hover:bg-card`}
         >
           <ChevronRight className="w-4 h-4" />
         </button>

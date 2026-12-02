@@ -526,23 +526,23 @@ function MyQueueInner() {
   }
 
   return (
-    <div className="p-6 min-h-screen bg-[#08090a]">
+    <div className="p-6">
       <div className="max-w-6xl mx-auto">
         <div className="flex items-center justify-between mb-6">
           <div>
             <div className="flex items-center gap-3">
               <h1 className="text-2xl font-bold text-foreground">My Queue</h1>
               {isAdmin && (
-                <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-medium text-yellow-400 bg-yellow-500/10 border border-yellow-500/30 rounded-full">
+                <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-medium text-amber bg-amber/10 border border-amber/30 rounded-full">
                   {viewUserId ? `Viewing ${assigneeName(viewUserId)}'s queue` : 'Viewing as admin'}
                 </span>
               )}
             </div>
             <div className="flex items-center gap-3 mt-1.5">
-              <div className="h-2 flex-1 max-w-xs bg-[#191a1b] rounded-full overflow-hidden">
+              <div className="h-2 flex-1 max-w-xs bg-[var(--panel-2)] rounded-full overflow-hidden">
                 <div className="h-full bg-primary rounded-full" style={{ width: `${activeLeads.length > 0 ? (progress / activeLeads.length) * 100 : 0}%` }}></div>
               </div>
-              <p className="text-sm text-muted">{progress} of {activeLeads.length} called today</p>
+              <p className="text-[11.5px] text-ink-2">{progress} of {activeLeads.length} called today</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -551,7 +551,7 @@ function MyQueueInner() {
                 value={viewUserId}
                 onChange={(e) => { setViewUserId(e.target.value); setCurrentIndex(0); }}
                 aria-label="Whose queue to show"
-                className="bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
+                className="bg-card border border-border rounded-lg px-3 py-2 text-[11.5px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
               >
                 <option value="">All leads</option>
                 {viewableUsers.map((u) => (
@@ -572,7 +572,7 @@ function MyQueueInner() {
                   aria-pressed={calledFilter === opt.key}
                   className={`px-3 py-1.5 rounded-md text-sm transition ${
                     calledFilter === opt.key
-                      ? 'bg-primary text-foreground font-medium'
+                      ? 'bg-primary text-primary-foreground font-medium'
                       : 'text-muted hover:text-foreground'
                   }`}
                 >
@@ -583,7 +583,7 @@ function MyQueueInner() {
             <select
               value={queueFilter}
               onChange={(e) => { setQueueFilter(e.target.value as typeof queueFilter); setCurrentIndex(0); }}
-              className="bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
+              className="bg-card border border-border rounded-lg px-3 py-2 text-[11.5px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
             >
               <option value="all">All Leads</option>
               <option value="google_maps">Google Maps</option>
@@ -594,11 +594,11 @@ function MyQueueInner() {
           </div>
 
         {error && (
-          <div className="mb-4 p-3 bg-red-900/30 border border-red-500/30 rounded-xl text-sm text-red-400">{error}</div>
+          <div className="mb-4 p-3 bg-red/30 border border-red/30 rounded-xl text-sm text-red">{error}</div>
         )}
 
         {toast && (
-          <div className="mb-4 p-3 bg-green-900/30 border border-green-500/30 rounded-xl text-sm text-green-400">{toast}</div>
+          <div className="mb-4 p-3 bg-lime/30 border border-lime/30 rounded-xl text-sm text-lime">{toast}</div>
         )}
 
         {/*
@@ -606,10 +606,10 @@ function MyQueueInner() {
           their own; an admin sees the set the queue is already showing them.
         */}
         {dueFollowUps.length > 0 && (
-          <div className="mb-4 bg-[#0f1011] border border-yellow-500/30 rounded-xl p-3">
+          <div className="mb-4 bg-[var(--panel)] border border-amber/30 rounded-xl p-3">
             <div className="flex items-center justify-between gap-3 mb-2">
               <div className="flex items-center gap-2">
-                <CalendarClock className="w-4 h-4 text-yellow-400" />
+                <CalendarClock className="w-4 h-4 text-amber" />
                 <span className="text-sm font-medium text-foreground">
                   Follow-ups due ({dueFollowUps.length})
                 </span>
@@ -623,16 +623,16 @@ function MyQueueInner() {
                 <button
                   key={`${lead.lead_table}:${lead.id}`}
                   onClick={() => openFollowUp(lead)}
-                  className="w-full flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg bg-[#191a1b] hover:bg-[#1f1f2b] text-left transition"
+                  className="w-full flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg bg-[var(--panel-2)] hover:bg-[var(--panel-3)] text-left transition"
                 >
-                  <span className="text-xs text-foreground truncate">
+                  <span className="text-[11px] text-foreground truncate">
                     {lead.title || lead.owner_name || 'Untitled'}
                   </span>
                   <span
                     className={`text-[11px] shrink-0 ${
                       followUpState(lead.next_follow_up_at) === 'overdue'
-                        ? 'text-red-400'
-                        : 'text-yellow-400'
+                        ? 'text-red'
+                        : 'text-amber'
                     }`}
                   >
                     {followUpLabel(lead.next_follow_up_at as string)}
@@ -673,18 +673,18 @@ function MyQueueInner() {
           <div className="flex flex-col gap-3 min-w-0">
             {currentLead ? (
               <>
-                <div className="bg-[#0f1011] border border-[rgba(255,255,255,0.06)] rounded-xl p-3">
+                <div className="panel p-3">
                   <div className="flex justify-between gap-8 items-start">
                     <div className="min-w-0">
                       <div className="font-medium text-foreground text-[15px]">{currentLead.title || 'Untitled Business'}</div>
                       {currentLead.owner_name && (
-                        <p className="text-xs text-muted mt-1">
+                        <p className="text-[11px] text-ink-2 mt-1">
                           {currentLead.owner_name}
                           {currentLead.owner_role && ` · ${currentLead.owner_role}`}
                         </p>
                       )}
                     </div>
-                    <span className="shrink-0 inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full font-semibold bg-[#191a1b] text-yellow-400 border border-yellow-500/30">
+                    <span className="shrink-0 inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-[3px] font-bold bg-[var(--panel-2)] text-amber border border-amber/30">
                       {currentLead.source.replace('_', ' ')}
                     </span>
                   </div>
@@ -692,8 +692,8 @@ function MyQueueInner() {
                   <div className="flex flex-wrap gap-2 mt-3">
                     {isAdmin && (
                       <span
-                        className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full bg-[#191a1b] border border-[rgba(255,255,255,0.06)] ${
-                          currentLead.assigned_to ? 'text-accent' : 'text-yellow-400'
+                        className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full bg-[var(--panel-2)] border border-[rgba(255,255,255,0.06)] ${
+                          currentLead.assigned_to ? 'text-accent' : 'text-amber'
                         }`}
                         title="This queue shows every lead because you are an admin"
                       >
@@ -706,17 +706,17 @@ function MyQueueInner() {
                       </span>
                     )}
                     {currentLead.city && (
-                      <span className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full bg-[#191a1b] text-muted border border-[rgba(255,255,255,0.06)]">
+                      <span className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full bg-[var(--panel-2)] text-muted border border-[rgba(255,255,255,0.06)]">
                         📍 {currentLead.city}
                       </span>
                     )}
                     {currentLead.category_name && (
-                      <span className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full bg-[#191a1b] text-muted border border-[rgba(255,255,255,0.06)]">
+                      <span className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full bg-[var(--panel-2)] text-muted border border-[rgba(255,255,255,0.06)]">
                         🏷️ {currentLead.category_name}
                       </span>
                     )}
                     {currentLead.reviews_count && (
-                      <span className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full bg-[#191a1b] text-muted border border-[rgba(255,255,255,0.06)]">
+                      <span className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full bg-[var(--panel-2)] text-muted border border-[rgba(255,255,255,0.06)]">
                         ⭐ {currentLead.total_score} ({currentLead.reviews_count} reviews)
                       </span>
                     )}
@@ -727,10 +727,10 @@ function MyQueueInner() {
                       <span
                         className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full border ${
                           followUpState(currentLead.next_follow_up_at) === 'overdue'
-                            ? 'bg-red-500/10 text-red-400 border-red-500/30'
+                            ? 'bg-red/10 text-red border-red/30'
                             : followUpState(currentLead.next_follow_up_at) === 'today'
-                              ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/30'
-                              : 'bg-[#191a1b] text-muted border-[rgba(255,255,255,0.06)]'
+                              ? 'bg-amber/10 text-amber border-amber/30'
+                              : 'bg-[var(--panel-2)] text-muted border-[rgba(255,255,255,0.06)]'
                         }`}
                       >
                         <CalendarClock className="w-3 h-3" />
@@ -791,14 +791,14 @@ function MyQueueInner() {
                 />
 
                 {meetingMap[currentLead.id] && (
-                  <div className="mt-2 p-3 bg-green-500/10 border border-green-500/30 rounded-xl text-sm text-green-400 flex items-center justify-between">
+                  <div className="mt-2 p-3 bg-lime/10 border border-lime/30 rounded-xl text-sm text-lime flex items-center justify-between">
                     <span>✓ Meeting booked: {meetingMap[currentLead.id].when}</span>
                     {meetingMap[currentLead.id].link && (
                       <a
                         href={meetingMap[currentLead.id].link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="ml-2 text-xs text-green-300 underline"
+                        className="ml-2 text-xs text-lime underline"
                       >
                         Open booking
                       </a>
@@ -809,8 +809,8 @@ function MyQueueInner() {
                 <LeadDetails lead={currentLead} />
               </>
             ) : (
-              <div className="bg-[#0f1011] border border-[rgba(255,255,255,0.06)] rounded-xl p-5">
-                <p className="text-sm text-muted">Select a lead from the queue.</p>
+              <div className="panel p-5">
+                <p className="text-[11.5px] text-ink-2">Select a lead from the queue.</p>
               </div>
             )}
           </div>

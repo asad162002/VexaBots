@@ -280,32 +280,40 @@ function DeletedLeadsInner() {
 
   return (
     <div className="max-w-5xl">
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-5 flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Deleted Leads</h1>
-          <p className="text-sm text-muted mt-1">Archived Google Maps and LinkedIn leads. Restore or permanently delete.</p>
+          <div className="eyebrow">outreach / archive</div>
+          <h1 className="text-[24px] font-bold text-foreground mt-1">deleted leads</h1>
+          <p className="text-[11.5px] text-ink-2 mt-1">
+            archived google maps and linkedin leads, restore or delete for good
+          </p>
         </div>
-        <Link href="/dashboard" className="text-sm text-accent hover:underline">Back to Leads</Link>
+        <Link
+          href="/dashboard"
+          className="text-[11.5px] text-ink-2 hover:text-primary transition-colors shrink-0"
+        >
+          back to leads
+        </Link>
       </div>
 
       {/* Filters */}
-      <div className="bg-secondary border border-border rounded-xl p-4 mb-4">
+      <div className="panel px-4 py-3 mb-4">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-3" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search name, title, or email..."
-              className="w-full bg-card border border-border rounded-lg pl-10 pr-4 py-2.5 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition [&>option]:bg-secondary"
+              placeholder="search name, title or email..."
+              className="field pl-9"
             />
           </div>
 
           <select
             value={sourceFilter}
             onChange={(e) => setSourceFilter(e.target.value as SourceFilter)}
-            className="bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition [&>option]:bg-secondary [&>option]:text-foreground"
+            className="field sm:w-[190px]"
           >
             <option value="all">All Sources ({leads.length})</option>
             <option value="google_maps">Google Maps ({counts.maps})</option>
@@ -315,40 +323,56 @@ function DeletedLeadsInner() {
       </div>
 
       {selected.size > 0 && (
-        <div className="flex items-center gap-3 mb-4 bg-secondary border border-border rounded-xl px-4 py-2.5">
-          <span className="text-sm text-muted"><span className="font-medium text-foreground">{selected.size}</span> selected</span>
-          <button onClick={bulkRestore} disabled={busy} className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-green-400 hover:bg-green-500/10 rounded-lg transition disabled:opacity-50">
-            <RotateCcw className="w-4 h-4" /> Restore
+        <div className="flex items-center gap-3 panel px-4 py-2.5 mb-4">
+          <span className="text-[11.5px] text-ink-2">
+            <span className="font-bold text-primary">{selected.size}</span> selected
+          </span>
+          <button
+            onClick={bulkRestore}
+            disabled={busy}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-[11.5px] text-lime hover:bg-lime/10 rounded-[3px] transition disabled:opacity-50"
+          >
+            <RotateCcw className="w-3.5 h-3.5" /> restore
           </button>
-          <button onClick={bulkDelete} disabled={busy} className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-red-400 hover:bg-red-500/10 rounded-lg transition disabled:opacity-50">
-            <Trash2 className="w-4 h-4" /> Delete Forever
+          <button
+            onClick={bulkDelete}
+            disabled={busy}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-[11.5px] text-red hover:bg-red/10 rounded-[3px] transition disabled:opacity-50"
+          >
+            <Trash2 className="w-3.5 h-3.5" /> delete forever
           </button>
-          <button onClick={() => setSelected(new Set())} className="ml-auto text-sm text-muted hover:text-foreground">Clear</button>
+          <button
+            onClick={() => setSelected(new Set())}
+            className="ml-auto text-[11px] text-ink-3 hover:text-foreground transition-colors"
+          >
+            clear
+          </button>
         </div>
       )}
 
       {filtered.length === 0 ? (
-        <div className="text-center py-12">
-          <Users className="w-8 h-8 text-muted mx-auto mb-3" />
-          <p className="text-muted">
-            {leads.length === 0 ? 'No deleted leads' : 'No leads match this filter'}
+        <div className="panel py-12 text-center">
+          <Users className="w-6 h-6 text-ink-3 mx-auto mb-3" />
+          <p className="text-[12px] text-ink-3">
+            {leads.length === 0 ? 'no deleted leads' : 'no leads match this filter'}
           </p>
         </div>
       ) : (
-        <div className="space-y-2">
-          <label className="flex items-center gap-2 text-sm text-muted px-1">
+        <div className="panel">
+          <label className="flex items-center gap-2.5 px-4 py-2 bg-card border-b border-border cursor-pointer select-none">
             <input
               type="checkbox"
               checked={allSelected}
               onChange={toggleAll}
-              className="accent-primary"
+              className="w-3.5 h-3.5 accent-primary"
             />
-            Select all
+            <span className="text-[11.5px] text-ink-2">select all</span>
+            <span className="text-[11px] text-ink-2">({filtered.length})</span>
           </label>
           {filtered.map((lead) => {
             const key = keyFor(lead);
             return (
-              <div key={key} className="bg-secondary border border-border rounded-xl p-4 flex items-center gap-4">
+              <div key={key} className="list-row flex items-center gap-4">
                 <input
                   type="checkbox"
                   checked={selected.has(key)}
@@ -357,23 +381,35 @@ function DeletedLeadsInner() {
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="font-semibold text-foreground text-base truncate">{lead.title}</h3>
-                    <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold ${
+                    <h3 className="font-bold text-foreground text-[13px] truncate">{lead.title}</h3>
+                    <span className={`text-[9.5px] tracking-[0.14em] uppercase px-1.5 py-[1px] rounded-[3px] border ${
                       lead.lead_table === 'linkedin_leads'
-                        ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
-                        : 'bg-primary/20 text-accent border border-primary/30'
+                        ? 'bg-violet/20 text-violet border-violet/30'
+                        : 'bg-cyan/20 text-cyan border-cyan/30'
                     }`}>
-                      {lead.lead_table === 'linkedin_leads' ? 'LinkedIn' : 'Google Maps'}
+                      {lead.lead_table === 'linkedin_leads' ? 'linkedin' : 'google maps'}
                     </span>
                   </div>
-                  <div className="flex items-center gap-3 text-sm text-muted mt-1">
+                  <div className="flex items-center gap-3 text-[11.5px] text-ink-2 mt-1">
                     {lead.subtitle && <span>{lead.subtitle}</span>}
                     {lead.email && <span>{lead.email}</span>}
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button onClick={() => restore(lead)} className="text-muted hover:text-green-400 transition p-1" title="Restore"><RotateCcw className="w-4 h-4" /></button>
-                  <button onClick={() => permanentDelete(lead)} className="text-muted hover:text-red-400 transition p-1" title="Permanent delete"><Trash2 className="w-4 h-4" /></button>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    onClick={() => restore(lead)}
+                    className="text-ink-3 hover:text-lime transition-colors p-1"
+                    title="Restore"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => permanentDelete(lead)}
+                    className="text-ink-3 hover:text-red transition-colors p-1"
+                    title="Permanent delete"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
             );

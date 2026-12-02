@@ -1,6 +1,14 @@
 import type { Metadata } from 'next';
+import { JetBrains_Mono } from 'next/font/google';
 import { AuthProvider } from '@/lib/auth-context';
 import './globals.css';
+
+const mono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '700'],
+  variable: '--font-jetbrains',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'Vexabots Outreach Tool',
@@ -13,15 +21,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" className={mono.variable}>
       <head>
         <link
           rel="icon"
-          href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%235e6ad2'/><path d='M50 20 L50 80 M20 50 L80 50' stroke='white' stroke-width='12' stroke-linecap='round'/></svg>"
+          href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='6' fill='%23c8f751'/><path d='M28 26 L50 74 L72 26' stroke='%230a0d05' stroke-width='11' fill='none' stroke-linecap='square' stroke-linejoin='miter'/></svg>"
         />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;510;590&display=swap" rel="stylesheet" />
       </head>
-      <body className="min-h-screen antialiased" style={{ background: "#08090a", color: "#f7f8f8" }}>
+      <body className="min-h-screen antialiased">
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

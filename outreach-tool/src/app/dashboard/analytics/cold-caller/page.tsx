@@ -138,14 +138,14 @@ export default function ColdCallerAnalyticsPage() {
 
   const getStatusBadge = (status: string) => {
     const styles: Record<string, string> = {
-      answered: 'bg-green-100 text-green-800',
-      busy: 'bg-yellow-100 text-yellow-800',
-      no_answer: 'bg-secondary text-muted',
-      failed: 'bg-red-100 text-red-800',
-      completed: 'bg-primary/20 text-accent',
-      initiated: 'bg-purple-100 text-purple-800',
+      answered: 'bg-lime/20 text-lime border border-lime/30',
+      busy: 'bg-amber/20 text-amber border border-amber/30',
+      no_answer: 'bg-card text-muted border border-border',
+      failed: 'bg-red/20 text-red border border-red/30',
+      completed: 'bg-card text-muted border border-border',
+      initiated: 'bg-violet/20 text-violet border border-violet/30',
     };
-    const style = styles[status] || 'bg-secondary text-muted';
+    const style = styles[status] || 'bg-card text-muted border border-border';
     return (
       <span className={`px-2 py-1 rounded-full text-xs font-medium ${style}`}>
         {status}
@@ -154,7 +154,7 @@ export default function ColdCallerAnalyticsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-foreground">
+    <div className="min-h-screen">
       {/* Header */}
       <nav className="border-b border-border p-4 flex items-center justify-between">
         <div className="flex items-center space-x-4">
@@ -196,25 +196,25 @@ export default function ColdCallerAnalyticsPage() {
         <div className="grid grid-cols-4 gap-4 mb-6">
           <div className="bg-foreground border border-border rounded-lg p-4 text-center">
             <div className="text-2xl font-bold text-muted">{filteredLogs.length}</div>
-            <div className="text-sm text-muted">Total Calls</div>
+            <div className="text-[11.5px] text-ink-2">Total Calls</div>
           </div>
           <div className="bg-foreground border border-border rounded-lg p-4 text-center">
-            <div className="text-2xl font-bold text-green-600">
+            <div className="text-2xl font-bold text-lime">
               {filteredLogs.filter(l => l.status === 'answered' || l.status === 'completed').length}
             </div>
-            <div className="text-sm text-muted">Answered</div>
+            <div className="text-[11.5px] text-ink-2">Answered</div>
           </div>
           <div className="bg-foreground border border-border rounded-lg p-4 text-center">
             <div className="text-2xl font-bold text-primary">
               {Math.floor(filteredLogs.reduce((sum, l) => sum + (l.duration_seconds || 0), 0) / 60)}m
             </div>
-            <div className="text-sm text-muted">Total Duration</div>
+            <div className="text-[11.5px] text-ink-2">Total Duration</div>
           </div>
           <div className="bg-foreground border border-border rounded-lg p-4 text-center">
-            <div className="text-2xl font-bold text-purple-600">
+            <div className="text-2xl font-bold text-violet">
               {filteredLogs.filter(l => l.recording_url).length}
             </div>
-            <div className="text-sm text-muted">Recordings</div>
+            <div className="text-[11.5px] text-ink-2">Recordings</div>
           </div>
         </div>
 
@@ -236,27 +236,27 @@ export default function ColdCallerAnalyticsPage() {
               <tbody className="divide-y divide-border">
                 {filteredLogs.map(log => (
                   <tr key={log.id} className="hover:bg-background">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
+                    <td className="px-6 py-4 whitespace-nowrap text-[11.5px] text-ink-2">
                       {log.created_at ? formatDateTime(log.created_at) : '-'}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">{log.from_number}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">{log.to_number}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-[11.5px] text-ink-2">{log.from_number}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-[11.5px] text-ink-2">{log.to_number}</td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       {log.lead ? (
                         <div>
                           <div className="font-medium text-muted">{log.lead.name}</div>
-                          <div className="text-sm text-muted">{log.lead.company}</div>
+                          <div className="text-[11.5px] text-ink-2">{log.lead.company}</div>
                         </div>
                       ) : '-'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">{getStatusBadge(log.status)}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">{formatDuration(log.duration_seconds || 0)}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-[11.5px] text-ink-2">{formatDuration(log.duration_seconds || 0)}</td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       {log.recording_url ? (
                         playingUrl === log.recording_url ? (
                           <button
                             onClick={handleStop}
-                            className="text-red-600 hover:text-red-800"
+                            className="text-red hover:text-red"
                           >
                             Stop
                           </button>

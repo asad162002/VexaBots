@@ -11,16 +11,17 @@ interface AnalyticsHeaderProps {
 export default function AnalyticsHeader({ isAdmin, dateFilter, setDateFilter, leadsCount }: AnalyticsHeaderProps) {
   return (
     <div>
-      <div className="flex items-center justify-between">
+      <div className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Analytics</h1>
-          <p className="text-sm text-muted mt-0.5">
-            {isAdmin ? 'Team performance and lead distribution overview' : 'Your personal lead performance'}
+          <div className="eyebrow">outreach / insight</div>
+          <h1 className="text-[24px] font-bold text-foreground mt-1">analytics</h1>
+          <p className="text-[11.5px] text-ink-2 mt-1">
+            {isAdmin ? 'team performance and lead distribution' : 'your personal lead performance'}
           </p>
         </div>
         {!isAdmin && (
-          <span className="text-xs text-yellow-400 bg-yellow-500/10 border border-yellow-500/30 rounded-lg px-3 py-1.5">
-            Member View
+          <span className="text-[10px] tracking-[0.14em] uppercase text-amber bg-amber/10 border border-amber/30 rounded-[3px] px-2 py-1 shrink-0">
+            member view
           </span>
         )}
       </div>
@@ -29,18 +30,17 @@ export default function AnalyticsHeader({ isAdmin, dateFilter, setDateFilter, le
         <select
           value={dateFilter}
           onChange={(e) => setDateFilter(e.target.value)}
-          className="px-3 py-1.5 bg-card border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+          className="field w-[170px]"
         >
           <option value="all">All Time</option>
           <option value="30d">Last 30 Days</option>
           <option value="7d">Last 7 Days</option>
           <option value="24h">Last 24 Hours</option>
         </select>
+        <p className="text-[11px] text-ink-3">
+          showing <span className="text-foreground">{leadsCount}</span> lead{leadsCount !== 1 ? 's' : ''}
+        </p>
       </div>
-
-      <p className="text-xs text-muted mt-3">
-        Showing {leadsCount} lead{leadsCount !== 1 ? 's' : ''}
-      </p>
     </div>
   );
 }

@@ -42,9 +42,9 @@ export const ACTIVITY_ICONS: Record<string, any> = {
 export const ACTIVITY_COLORS: Record<string, string> = {
   call: 'bg-secondary/60 text-muted border-border/30',
   text: 'bg-primary/20 text-accent border-primary/30',
-  email: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
-  note: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
-  meeting: 'bg-green-500/20 text-green-400 border-green-500/30',
+  email: 'bg-violet/20 text-violet border-violet/30',
+  note: 'bg-amber/20 text-amber border-amber/30',
+  meeting: 'bg-lime/20 text-lime border-lime/30',
   other: 'bg-secondary/60 text-muted border-border/30',
 };
 
@@ -56,12 +56,12 @@ export const DATE_FILTERS = [
 ];
 
 export const STATUS_COLORS: Record<string, string> = {
-  new: 'bg-secondary text-muted',
-  contacted: 'bg-primary/20 text-accent',
-  interested: 'bg-green-100 text-green-700',
-  not_interested: 'bg-red-100 text-red-700',
-  send_info: 'bg-yellow-100 text-yellow-700',
-  meeting_booked: 'bg-purple-100 text-purple-700',
+  new: 'text-ink-2 border-[var(--line-2)] bg-card',
+  contacted: 'text-violet border-violet/40 bg-violet/10',
+  interested: 'text-lime border-lime/45 bg-lime/10',
+  not_interested: 'text-red border-red/40 bg-red/10',
+  send_info: 'text-amber border-amber/45 bg-amber/10',
+  meeting_booked: 'text-cyan border-cyan/45 bg-cyan/10',
 };
 
 export const formatDate = (dateStr: string): string => {

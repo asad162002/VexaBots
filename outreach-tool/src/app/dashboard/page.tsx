@@ -303,25 +303,25 @@ export default function DashboardPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Leads</h1>
-          <p className="text-sm text-muted mt-0.5">
+          <p className="text-[11.5px] text-ink-2 mt-0.5">
             {total} lead{total !== 1 ? 's' : ''}
             {total > PAGE_SIZE ? `, page ${page} of ${Math.ceil(total / PAGE_SIZE)}` : ''}
           </p>
         </div>
         <button
           onClick={() => fetchLeads()}
-          className="bg-border hover:bg-[#52525b] text-foreground text-sm font-medium rounded-lg px-4 py-2 transition flex items-center gap-2"
+          className="bg-border hover:bg-[var(--ink-3)] text-foreground text-sm font-medium rounded-lg px-4 py-2 transition flex items-center gap-2"
         >
           <RefreshIcon />
           Refresh
         </button>
-        <Link href="/dashboard/deleted-leads" className="text-sm text-muted hover:text-accent">
+        <Link href="/dashboard/deleted-leads" className="text-[11.5px] text-ink-2 hover:text-accent">
           Deleted Leads
         </Link>
       </div>
 
       {/* Filters */}
-      <div className="bg-secondary border border-border rounded-xl p-4 mb-5">
+      <div className="panel p-4 mb-5">
         <LeadFilters
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
@@ -349,7 +349,7 @@ export default function DashboardPage() {
                   ? 'bg-primary border-primary'
                   : isPartiallySelected()
                     ? 'bg-primary/30 border-primary'
-                    : 'border-border hover:border-[#52525b]'
+                    : 'border-border hover:border-[var(--ink-3)]'
               }`}
             onClick={() => {
               if (isAllSelected()) {
@@ -373,7 +373,7 @@ export default function DashboardPage() {
               </svg>
             ) : null}
           </div>
-          <span className="text-xs text-muted">
+          <span className="text-[11px] text-ink-2">
             {selectedIds.size > 0
               ? `${selectedIds.size} selected on this page`
               : 'Select all on page'}
@@ -461,7 +461,7 @@ function LoadingState() {
 
 function EmptyState() {
   return (
-    <div className="bg-secondary border border-border rounded-xl p-12">
+    <div className="panel py-12">
       <div className="text-center">
         <div className="w-12 h-12 rounded-full bg-card flex items-center justify-center mx-auto mb-4">
           <svg
@@ -487,8 +487,8 @@ function EmptyState() {
 
 function FollowUpReminders({ reminders }: { reminders: Lead[] }) {
   return (
-    <div className="mb-6 bg-yellow-500/5 border border-yellow-500/30 rounded-xl p-4">
-      <h2 className="text-sm font-semibold text-yellow-300 mb-3 flex items-center gap-2">
+    <div className="mb-6 bg-amber/5 border border-amber/30 rounded-xl p-4">
+      <h2 className="text-sm font-semibold text-amber mb-3 flex items-center gap-2">
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
             strokeLinecap="round"
@@ -514,7 +514,7 @@ function FollowUpReminders({ reminders }: { reminders: Lead[] }) {
               </span>
             </div>
             {lead.next_follow_up_at && (
-              <p className="text-xs text-yellow-400 mt-1">
+              <p className="text-xs text-amber mt-1">
                 Due: {new Date(lead.next_follow_up_at).toLocaleString()}
               </p>
             )}
