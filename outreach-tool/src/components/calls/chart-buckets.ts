@@ -1,18 +1,22 @@
 /**
- * Bucketing for the talk-time chart. Pure functions, no React, so the arithmetic that
- * decides what a bar means can be run and checked on its own.
+ * Bucketing for the talk-time and cost charts. Pure functions, no React, so the arithmetic
+ * that decides what a bar means can be run and checked on its own.
+ *
+ * A point is a moment and a number: seconds of talk time, seconds Telnyx billed, or dollars
+ * spent. The bucketing is identical for all three, so the same chart can show any of them.
  */
 
-export interface DurationLog {
+export interface MetricPoint {
   created_at: string;
-  duration_seconds: number | null;
+  /** Seconds, or dollars when the metric is cost. */
+  value: number;
 }
 
 export interface Bucket {
   /** Sort key: the start of the bucket, in milliseconds. */
   start: number;
   label: string;
-  seconds: number;
+  value: number;
   calls: number;
 }
 
@@ -24,6 +28,14 @@ export const formatDuration = (seconds: number) => {
   const mins = Math.floor(seconds / 60);
   if (mins < 60) return `${mins}m`;
   return `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m`;
+};
+
+/** $0.43, or $1.28 when the total has grown. Sub-cent amounts keep three decimals. */
+export const formatCost = (dollars: number) => {
+  if (dollars === 0) return '$0.00';
+  if (dollars < 0.01) return `$${dollars.toFixed(3)}`;
+  if (dollars < 1) return `$${dollars.toFixed(2)}`;
+  return `$${dollars.toFixed(2)}`;
 };
 
 const dayKey = (d: Date) => {
@@ -95,13 +107,13 @@ const labelOf = (unit: BucketUnit, start: Date) =>
       ? start.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
       : `w/c ${start.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`;
 
-/** Buckets for one unit, plus how many logs it could not place. */
-const assemble = (logs: DurationLog[], unit: BucketUnit, earliest: Date, latest: Date) => {
+/** Buckets for one unit, plus how many points it could not place. */
+const assemble = (points: MetricPoint[], unit: BucketUnit, earliest: Date, latest: Date) => {
   const starts = periods(unit, earliest, latest);
   const buckets: Bucket[] = starts.map((start) => ({
     start: start.getTime(),
     label: labelOf(unit, start),
-    seconds: 0,
+    value: 0,
     calls: 0,
   }));
 
@@ -109,14 +121,14 @@ const assemble = (logs: DurationLog[], unit: BucketUnit, earliest: Date, latest:
   starts.forEach((start, i) => indexByKey.set(keyOf(unit, start), i));
 
   let dropped = 0;
-  logs.forEach((log) => {
-    const d = new Date(log.created_at);
+  points.forEach((point) => {
+    const d = new Date(point.created_at);
     const index = indexByKey.get(keyOf(unit, d));
     if (index === undefined) {
       dropped += 1;
       return;
     }
-    buckets[index].seconds += log.duration_seconds || 0;
+    buckets[index].value += point.value;
     buckets[index].calls += 1;
   });
 
@@ -124,7 +136,7 @@ const assemble = (logs: DurationLog[], unit: BucketUnit, earliest: Date, latest:
 };
 
 /**
- * Talk time per hour, day or week, depending on how wide the date filter is.
+ * Group points per hour, day or week, depending on how wide the date filter is.
  *
  * The unit follows the window rather than the data: a single day is read by the hour,
  * anything up to about two months by the day, and a longer span by the week. Empty periods
@@ -132,13 +144,13 @@ const assemble = (logs: DurationLog[], unit: BucketUnit, earliest: Date, latest:
  * even.
  */
 export const buildBuckets = (
-  logs: DurationLog[],
+  points: MetricPoint[],
   singleDay: boolean,
 ): { buckets: Bucket[]; unit: BucketUnit } => {
-  const valid = logs.filter((log) => !Number.isNaN(new Date(log.created_at).getTime()));
+  const valid = points.filter((point) => !Number.isNaN(new Date(point.created_at).getTime()));
   if (valid.length === 0) return { buckets: [], unit: 'day' };
 
-  const times = valid.map((log) => new Date(log.created_at).getTime());
+  const times = valid.map((point) => new Date(point.created_at).getTime());
   const earliest = new Date(Math.min(...times));
   const latest = new Date(Math.max(...times));
   const spanDays = (Math.max(...times) - Math.min(...times)) / (24 * 60 * 60 * 1000);
@@ -147,7 +159,7 @@ export const buildBuckets = (
   const attempt = assemble(valid, preferred, earliest, latest);
 
   /*
-   * An hourly axis is one calendar day, so a log from any other day has nowhere to go.
+   * An hourly axis is one calendar day, so a point from any other day has nowhere to go.
    * Falling back to days keeps the bars summing to the same total as the calls counted,
    * rather than quietly leaving minutes out of the chart.
    */

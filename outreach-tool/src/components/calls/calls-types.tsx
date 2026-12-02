@@ -20,6 +20,15 @@ export interface CallLog {
   recording_url: string | null;
   call_id: string | null;
   created_at: string;
+  /** Telnyx's own id for the recording, when the call was recorded. */
+  telnyx_recording_id?: string | null;
+  recording_duration_secs?: number | null;
+  /** The carrier leg as Telnyx billed it, from the detail records. */
+  billed_seconds?: number | null;
+  /** Every Telnyx line for this call, added up. */
+  cost_usd?: number | string | null;
+  cost_currency?: string | null;
+  telnyx_synced_at?: string | null;
 }
 
 export const STATUS_COLORS: Record<string, string> = {

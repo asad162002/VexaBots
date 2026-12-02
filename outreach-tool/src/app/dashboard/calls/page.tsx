@@ -6,7 +6,7 @@ import { Phone, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { getStatusColor, getStatusLabel } from '@/components/calls/calls-types';
 import type { CallLog } from '@/components/calls/calls-types';
-import CallMinutesChart from '@/components/calls/CallMinutesChart';
+import CallMetricsChart from '@/components/calls/CallMetricsChart';
 
 type DayPreset = 'today' | 'yesterday' | 'week' | 'all';
 
@@ -275,9 +275,9 @@ function CallsPage() {
         <span>{filteredLogs.length} call{filteredLogs.length !== 1 ? 's' : ''}</span>
       </div>
 
-      {/* Talk time for exactly what is filtered above, built from the same rows the log
-          below renders, so the two can never disagree. */}
-      <CallMinutesChart
+      {/* Talk time, billed time and cost for exactly what is filtered above, built from the
+          same rows the log below renders, so the two can never disagree. */}
+      <CallMetricsChart
         logs={filteredLogs}
         rangePhrase={rangePhrase}
         singleDay={!!dateFrom && dateFrom === dateTo}
