@@ -38,7 +38,14 @@
 - linkedin_leads: LinkedIn leads (place_id conflict key)
 - tech_stack: tech stack per place_id
 - call_logs, lead_activities, assignment_log, assignment_history, lead_status_history
+- call_charges: one row per Telnyx detail record (webrtc / sip-trunking / recording), holding billed_sec and cost. One call has several, because Telnyx bills it on several lines. Admin-only read.
 - profiles, team_members, assignment_limits
+
+## Telnyx billing and recordings
+- `TELNYX_ACCESS_TOKEN` (server) reads the account: detail records for cost, recordings for audio.
+- `POST /api/telnyx/sync` (admin) pulls both and attaches them to call_logs: `billed_seconds`, `cost_usd`, `telnyx_recording_id`. `GET` returns the last sync summary. The Call Recordings page runs it on load when the data is over 15 minutes old.
+- `GET /api/recordings/[callLogId]` (admin) mints a fresh presigned mp3 URL on demand, because the ones Telnyx returns expire in 600 seconds.
+- Outbound call rows gain their `telnyx_call_control_id` from the webhook, matched on the dialled number and the time, so the server keeps the call's facts even if the browser tab closes.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

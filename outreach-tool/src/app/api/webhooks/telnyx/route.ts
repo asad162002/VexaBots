@@ -19,6 +19,105 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 const telnyxPublicKey = process.env.TELNYX_PUBLIC_KEY!;
 
+/** The columns every case below needs from a call_logs row. */
+const CALL_ROW_COLUMNS =
+  'id, status, direction, lead_id, linkedin_lead_id, caller_id, to_number, from_number, duration_seconds, telnyx_call_control_id, telnyx_call_session_id';
+
+interface CallRowForWebhook {
+  id: string;
+  status: string | null;
+  direction: string | null;
+  lead_id: string | null;
+  linkedin_lead_id: string | null;
+  caller_id: string | null;
+  to_number: string | null;
+  from_number: string | null;
+  duration_seconds: number | null;
+  telnyx_call_control_id: string | null;
+  telnyx_call_session_id: string | null;
+}
+
+const digits = (value: string | null | undefined) => (value || '').replace(/\D/g, '');
+
+/**
+ * Adopt the row the app wrote before dialing, so Telnyx events land on a real call.
+ *
+ * Outbound rows are created by the browser before the call goes out, and the WebRTC SDK
+ * never handed us a control id, so every id-based update here matched nothing: an outbound
+ * call's status and duration were whatever the browser tab happened to record, and a closed
+ * tab lost the call entirely. The dialled number plus the time it started is the join that
+ * does exist, and once the id is written the row is fixed to Telnyx for good.
+ */
+async function adoptRowByNumber(
+  db: SupabaseClient,
+  params: { callControlId: string; callSessionId: string | null; toNumber: string; direction: string | null },
+): Promise<string | null> {
+  const to = digits(params.toNumber);
+  if (!to) return null;
+
+  // Only outgoing calls need adopting: an inbound call is written here with its id already.
+  if (params.direction && !['outgoing', 'outbound'].includes(params.direction)) return null;
+
+  const since = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+
+  const { data } = await db
+    .from('call_logs')
+    .select(CALL_ROW_COLUMNS)
+    .is('telnyx_call_control_id', null)
+    .gte('created_at', since)
+    .order('created_at', { ascending: false })
+    .limit(50);
+
+  const candidates = ((data ?? []) as CallRowForWebhook[]).filter((row) => digits(row.to_number) === to);
+  if (candidates.length === 0) return null;
+
+  // The nearest in time wins: the same number can be dialled twice in a session.
+  const chosen = candidates[0];
+
+  const { error } = await db
+    .from('call_logs')
+    .update({
+      telnyx_call_control_id: params.callControlId,
+      ...(params.callSessionId ? { telnyx_call_session_id: params.callSessionId } : {}),
+    })
+    .eq('id', chosen.id);
+
+  if (error) {
+    console.error('Failed to adopt an outbound call row:', error);
+    return null;
+  }
+
+  return chosen.id;
+}
+
+/**
+ * The row for this Telnyx call: matched by id when we already know it, adopted by number
+ * and time when we do not.
+ */
+async function findCallRow(
+  db: SupabaseClient,
+  params: { callControlId: string; callSessionId: string | null; toNumber: string; direction: string | null },
+): Promise<CallRowForWebhook | null> {
+  const { data } = await db
+    .from('call_logs')
+    .select(CALL_ROW_COLUMNS)
+    .eq('telnyx_call_control_id', params.callControlId)
+    .maybeSingle();
+
+  if (data) return data as CallRowForWebhook;
+
+  const adoptedId = await adoptRowByNumber(db, params);
+  if (!adoptedId) return null;
+
+  const { data: adopted } = await db
+    .from('call_logs')
+    .select(CALL_ROW_COLUMNS)
+    .eq('id', adoptedId)
+    .maybeSingle();
+
+  return (adopted as CallRowForWebhook) ?? null;
+}
+
 // Timestamp tolerance: 5 minutes (300 seconds) per Telnyx docs
 const TIMESTAMP_TOLERANCE_SECONDS = 300;
 
@@ -238,19 +337,37 @@ export async function POST(request: NextRequest) {
         break;
       }
 
-      // Outbound: the row already exists, written by the app before it dialed.
-      await supabaseAdmin
-        .from('call_logs')
-        .update({
-          status: eventType === 'call.ringing' ? 'ringing' : 'initiated',
-        })
-        .eq('telnyx_call_control_id', callControlId);
+      // Outbound: the row already exists, written by the app before it dialed, and this is
+      // where it gains the Telnyx id if it did not have one.
+      const row = await findCallRow(supabaseAdmin, {
+        callControlId,
+        callSessionId,
+        toNumber: String(eventPayload?.to ?? ''),
+        direction: eventPayload?.direction ?? null,
+      });
+
+      if (row) {
+        await supabaseAdmin
+          .from('call_logs')
+          .update({
+            status: eventType === 'call.ringing' ? 'ringing' : 'initiated',
+          })
+          .eq('id', row.id);
+      }
       break;
     }
 
     case 'call.answered': {
-      // Match on telnyx_call_control_id
       if (!callControlId) break;
+
+      const row = await findCallRow(supabaseAdmin, {
+        callControlId,
+        callSessionId,
+        toNumber: String(eventPayload?.to ?? ''),
+        direction: eventPayload?.direction ?? null,
+      });
+      if (!row) break;
+
       // start_time is in the payload (ISO 8601)
       const startTime = eventPayload?.start_time;
       await supabaseAdmin
@@ -259,12 +376,11 @@ export async function POST(request: NextRequest) {
           status: 'answered',
           started_at: startTime ?? new Date().toISOString(),
         })
-        .eq('telnyx_call_control_id', callControlId);
+        .eq('id', row.id);
       break;
     }
 
     case 'call.hangup': {
-      // Match on telnyx_call_control_id
       if (!callControlId) break;
       const startTime = eventPayload?.start_time;
       const endTime = eventPayload?.end_time;
@@ -278,33 +394,39 @@ export async function POST(request: NextRequest) {
       }
 
       // One read of the row: its status decides the final status, and its direction,
-      // lead and caller decide what the activity feed records.
-      const { data: existing } = await supabaseAdmin
-        .from('call_logs')
-        .select('status, direction, lead_id, linkedin_lead_id, caller_id, to_number, from_number')
-        .eq('telnyx_call_control_id', callControlId)
-        .single();
+      // lead and caller decide what the activity feed records. The row is adopted here too,
+      // so an outbound call whose id we never learned is still closed off properly.
+      const existing = await findCallRow(supabaseAdmin, {
+        callControlId,
+        callSessionId,
+        toNumber: String(eventPayload?.to ?? ''),
+        direction: eventPayload?.direction ?? null,
+      });
 
-      // If the call was answered (or duration > 0), it's a completed call
-      const finalStatus = existing?.status === 'answered' || (durationSec && durationSec > 0)
-        ? 'disconnected'
-        : 'no_answer';
+      if (!existing) break;
+
+      // 'answered' means the far end picked up, which is the same word the browser writes,
+      // so a call reads the same whether the tab or the webhook got there first.
+      const answered = existing.status === 'answered' || (durationSec ?? 0) > 0;
+      const finalStatus = answered ? 'answered' : 'no_answer';
 
       await supabaseAdmin
         .from('call_logs')
         .update({
           status: finalStatus,
           ended_at: endTime ?? new Date().toISOString(),
-          duration_seconds: durationSec,
+          // The browser's talk time is the better figure, so a value already there stands:
+          // the webhook's window covers ringing as well.
+          ...(existing.duration_seconds ? {} : { duration_seconds: durationSec }),
         })
-        .eq('telnyx_call_control_id', callControlId);
+        .eq('id', existing.id);
 
-      const leadIdOnLog = existing?.lead_id ?? existing?.linkedin_lead_id ?? null;
+      const leadIdOnLog = existing.lead_id ?? existing.linkedin_lead_id ?? null;
       const leadTableOnLog: 'leads' | 'linkedin_leads' =
-        existing?.linkedin_lead_id ? 'linkedin_leads' : 'leads';
+        existing.linkedin_lead_id ? 'linkedin_leads' : 'leads';
 
       // Log to activity feed (only if the call was answered and has a lead)
-      if ((durationSec ?? 0) > 0 && existing && leadIdOnLog) {
+      if ((durationSec ?? 0) > 0 && leadIdOnLog) {
         await supabaseAdmin.from('lead_activities').insert({
           lead_id: leadIdOnLog,
           profile_id: existing.caller_id,
@@ -320,7 +442,7 @@ export async function POST(request: NextRequest) {
 
       // A callback nobody answered is the one most worth knowing about, so an inbound
       // call that rang out lands in the feed as a missed call rather than vanishing.
-      if (existing?.direction === 'inbound' && finalStatus === 'no_answer' && leadIdOnLog) {
+      if (existing.direction === 'inbound' && finalStatus === 'no_answer' && leadIdOnLog) {
         await supabaseAdmin.from('lead_activities').insert({
           lead_id: leadIdOnLog,
           profile_id: null, // nobody here took the call
