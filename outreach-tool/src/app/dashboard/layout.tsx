@@ -22,11 +22,13 @@ import {
   Command,
   Trash2,
   CalendarClock,
+  Mic,
 } from 'lucide-react';
 
 const NAV_ITEMS = [
   { href: '/dashboard', label: 'Leads', icon: LayoutDashboard, exact: true, hiddenFromMembers: true },
   { href: '/dashboard/calls', label: 'Call Dialer', icon: Phone, hiddenFromMembers: true },
+  { href: '/dashboard/recordings', label: 'Call Recordings', icon: Mic, hiddenFromMembers: true },
   { href: '/dashboard/my-queue', label: 'My Queue', icon: Clock },
   { href: '/dashboard/follow-ups', label: 'Follow-ups', icon: CalendarClock },
   { href: '/dashboard/linkedin-leads', label: 'LinkedIn Leads', icon: Users, hiddenFromMembers: true },
@@ -55,7 +57,7 @@ export default function DashboardLayout({
     // Members have their own calling surface in My Queue, and their own leads via
     // assignment, so the admin-only lead routes are the ones they never enter from.
     // /dashboard/leads/new is deliberately excluded: members add their own leads.
-    const adminOnlyPaths = ['/dashboard/assignment-log', '/dashboard/import', '/dashboard/calls'];
+    const adminOnlyPaths = ['/dashboard/assignment-log', '/dashboard/import', '/dashboard/calls', '/dashboard/recordings'];
     const isCurrentAdminOnly = adminOnlyPaths.some(p => pathname.startsWith(p));
     if (!loading && user && isCurrentAdminOnly && !isAdmin) {
       router.push('/dashboard/my-queue');
