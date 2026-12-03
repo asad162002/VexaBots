@@ -5,6 +5,8 @@ import { Copy, Check, X, Radio, ChevronDown, ChevronUp, Square } from 'lucide-re
 import type { TranscriptLine, TranscriptStatus } from '@/hooks/use-live-transcript';
 
 interface TranscriptPanelProps {
+  /** True while a call is connected. Decides whether the body is open. */
+  active: boolean;
   lines: TranscriptLine[];
   status: TranscriptStatus;
   error: string | null;
@@ -28,12 +30,13 @@ const clock = (at: number) =>
 /**
  * The live transcript for the call in progress.
  *
- * Sits under the call controls because that is where the operator is already looking, and
- * is capped in height with its own scroll so it can never push the lead details or the
- * outcome form off the screen. It is a reading surface, not a control surface: nothing
- * here can end a call or change its state.
+ * Sits under the call controls because that is where the operator is already looking. It is
+ * always on screen so it can be found without first making a call, but until a call
+ * connects it is only a header and one line of hint text, so it costs about 34px instead of
+ * pushing the lead details down for nothing. When the call connects it opens itself.
  */
 export default function TranscriptPanel({
+  active,
   lines,
   status,
   error,
@@ -45,17 +48,21 @@ export default function TranscriptPanel({
   onClear,
   onHide,
 }: TranscriptPanelProps) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [userCollapsed, setUserCollapsed] = useState(false);
   const [pinned, setPinned] = useState(true);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  // Open for a call, and stay open afterwards so the text can be pushed into the notes.
+  // A manual collapse is respected for the rest of that call.
+  const expanded = (active || lines.length > 0) && !userCollapsed;
 
   // Follow the newest line, but stop following the moment the operator scrolls up to
   // re-read something. Jumping back down mid-read is worse than lagging behind.
   useEffect(() => {
-    if (!pinned || collapsed) return;
+    if (!pinned || !expanded) return;
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [lines, pinned, collapsed]);
+  }, [lines, pinned, expanded]);
 
   const onScroll = () => {
     const el = scrollRef.current;
@@ -64,7 +71,6 @@ export default function TranscriptPanel({
     setPinned(atBottom);
   };
 
-  const listening = status === 'listening';
   const budgetMinutes =
     remainingSeconds == null ? null : Math.max(0, Math.floor(remainingSeconds / 60));
 
@@ -74,7 +80,11 @@ export default function TranscriptPanel({
         <div className="flex items-center gap-2 min-w-0">
           <Radio
             className={`w-3.5 h-3.5 shrink-0 ${
-              status === 'listening' ? 'text-lime' : status === 'error' || status === 'capped' ? 'text-red' : 'text-ink-3'
+              status === 'listening'
+                ? 'text-lime'
+                : status === 'error' || status === 'capped'
+                  ? 'text-red'
+                  : 'text-ink-3'
             }`}
           />
           <h2 className="text-[12px] font-bold text-foreground">transcript</h2>
@@ -87,7 +97,7 @@ export default function TranscriptPanel({
                   ? 'off'
                   : 'idle'}
           </span>
-          {listening && (
+          {status === 'listening' && (
             <span className="w-1.5 h-1.5 rounded-full bg-lime animate-pulse shrink-0" />
           )}
         </div>
@@ -102,7 +112,9 @@ export default function TranscriptPanel({
             </span>
           )}
           {sentSeconds > 0 && (
-            <span className="text-[10px] text-ink-3 hidden md:inline">{Math.round(sentSeconds)}s sent</span>
+            <span className="text-[10px] text-ink-3 hidden md:inline">
+              {Math.round(sentSeconds)}s sent
+            </span>
           )}
           <button
             onClick={onCopy}
@@ -114,11 +126,12 @@ export default function TranscriptPanel({
             {copied ? 'copied' : 'to notes'}
           </button>
           <button
-            onClick={() => setCollapsed((v) => !v)}
-            className="text-ink-2 hover:text-foreground transition-colors"
-            title={collapsed ? 'Expand' : 'Collapse'}
+            onClick={() => setUserCollapsed((v) => !v)}
+            disabled={!expanded && !active && lines.length === 0}
+            className="text-ink-2 hover:text-foreground disabled:text-ink-3 disabled:cursor-not-allowed transition-colors"
+            title={expanded ? 'Collapse' : 'Expand'}
           >
-            {collapsed ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
+            {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
           <button
             onClick={onHide}
@@ -130,7 +143,7 @@ export default function TranscriptPanel({
         </div>
       </div>
 
-      {!collapsed && (
+      {expanded ? (
         <>
           {error && (
             <p className="px-4 py-2 text-[10.5px] text-red border-b border-border">{error}</p>
@@ -144,9 +157,7 @@ export default function TranscriptPanel({
             {lines.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center gap-1.5 text-center">
                 <Square className="w-3.5 h-3.5 text-ink-3" />
-                <p className="text-[11px] text-ink-2">
-                  {listening ? 'listening, waiting for speech' : 'starts when the call connects'}
-                </p>
+                <p className="text-[11px] text-ink-2">listening, waiting for speech</p>
                 <p className="text-[10px] text-ink-3">
                   about 10 seconds behind the conversation
                 </p>
@@ -186,6 +197,10 @@ export default function TranscriptPanel({
             </div>
           )}
         </>
+      ) : (
+        <p className="px-4 py-2 text-[10.5px] text-ink-2 border-t border-border">
+          {active ? 'listening, waiting for speech' : 'opens when the call connects'}
+        </p>
       )}
     </div>
   );

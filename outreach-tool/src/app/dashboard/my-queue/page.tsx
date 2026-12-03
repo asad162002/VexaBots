@@ -816,9 +816,9 @@ function MyQueueInner() {
                   onMeetingBooked={handleMeetingBooked}
                 />
 
-                {(transcriptActive || transcript.lines.length > 0) &&
-                  hiddenForLead !== (currentLead?.id ?? null) && (
+                {hiddenForLead !== (currentLead?.id ?? null) && (
                   <TranscriptPanel
+                    active={transcriptActive}
                     lines={transcript.lines}
                     status={transcript.status}
                     error={transcript.error}
