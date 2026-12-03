@@ -138,6 +138,12 @@ export interface UseTelnyxCallReturn extends TelnyxCallState {
   testMicrophone: () => Promise<void>;
   stopTestMicrophone: () => void;
   callInProgress: boolean;
+  /**
+   * The live audio for both sides of the current call. A plain read of the refs the hook
+   * already keeps, so the transcript panel can tap the streams without this hook knowing
+   * anything about transcription.
+   */
+  getCallStreams: () => { local: MediaStream | null; remote: MediaStream | null };
 }
 
 // --- State enum mappings (from @telnyx/webrtc constants.d.ts) ---
@@ -1566,5 +1572,9 @@ export function useTelnyxCall(): UseTelnyxCallReturn {
     stopTestMicrophone,
     reconnectLine,
     callInProgress: ['connecting', 'ringing', 'in-call', 'held'].includes(state.status),
+    getCallStreams: () => ({
+      local: localStreamRef.current ?? callRef.current?.localStream ?? null,
+      remote: callRef.current?.remoteStream ?? null,
+    }),
   };
 }

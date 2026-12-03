@@ -11,6 +11,8 @@ import CallPanel from '@/components/queue/CallPanel';
 import LeadDetails from '@/components/queue/LeadDetails';
 import QueueList from '@/components/queue/QueueList';
 import OutcomePanel from '@/components/queue/OutcomePanel';
+import TranscriptPanel from '@/components/queue/TranscriptPanel';
+import { useLiveTranscript } from '@/hooks/use-live-transcript';
 import { OUTCOMES, type OutcomeOption } from '@/components/queue/outcome-types';
 import { followUpLabel, followUpRank, followUpState } from '@/lib/follow-ups';
 
@@ -61,12 +63,36 @@ function MyQueueInner() {
     toggleMute,
     setVolume,
     setMicVolume,
+    getCallStreams,
   } = useCall();
 
   const callPhase: CallPhase =
     callStatus === 'connecting' || callStatus === 'ringing' ? 'ringing' :
     callStatus === 'in-call' || callStatus === 'held' ? 'in-call' :
     callStatus === 'ended' ? 'ended' : 'idle';
+
+  /*
+   * Live transcript. It runs only while a call is connected, so a ringing or idle line is
+   * not sending audio to a speech API, and it keeps its last output after the call ends so
+   * the operator can push it into the notes box before saving the outcome.
+   *
+   * `hidden` is per call: the operator can fold it away without turning the feature off,
+   * and it comes back for the next dial.
+   */
+  const transcriptActive = callPhase === 'in-call';
+  const transcript = useLiveTranscript(transcriptActive, getCallStreams);
+  const [hiddenForLead, setHiddenForLead] = useState<string | null>(null);
+  const [transcriptCopied, setTranscriptCopied] = useState(false);
+
+  /** Pushes what has been transcribed so far into the outcome notes, appending if the
+   *  operator already typed something. That is the real workflow: save the call with a
+   *  summary, not retype it. */
+  const handleCopyTranscript = () => {
+    if (!transcript.text) return;
+    setNotes((prev) => (prev.trim() ? `${prev.trim()}\n\n${transcript.text}` : transcript.text));
+    setTranscriptCopied(true);
+    setTimeout(() => setTranscriptCopied(false), 1600);
+  };
 
   /*
    * Whose leads the queue is built from. The assignee switch narrows the source set first,
@@ -789,6 +815,22 @@ function MyQueueInner() {
                   onCallEnd={handleCallEnd}
                   onMeetingBooked={handleMeetingBooked}
                 />
+
+                {(transcriptActive || transcript.lines.length > 0) &&
+                  hiddenForLead !== (currentLead?.id ?? null) && (
+                  <TranscriptPanel
+                    lines={transcript.lines}
+                    status={transcript.status}
+                    error={transcript.error}
+                    remainingSeconds={transcript.remainingSeconds}
+                    sentSeconds={transcript.sentSeconds}
+                    canCopy={!!transcript.text}
+                    copied={transcriptCopied}
+                    onCopy={handleCopyTranscript}
+                    onClear={transcript.clear}
+                    onHide={() => setHiddenForLead(currentLead?.id ?? null)}
+                  />
+                )}
 
                 {meetingMap[currentLead.id] && (
                   <div className="mt-2 p-3 bg-lime/10 border border-lime/30 rounded-xl text-sm text-lime flex items-center justify-between">
