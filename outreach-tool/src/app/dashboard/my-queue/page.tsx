@@ -19,6 +19,40 @@ import { followUpLabel, followUpRank, followUpState } from '@/lib/follow-ups';
 import { removeAssignedLeads } from '@/lib/lead-removal';
 
 type CallPhase = 'idle' | 'ringing' | 'in-call' | 'ended';
+type CalledFilter = 'all' | 'called' | 'not_called';
+type QueueFilter = 'all' | 'google_maps' | 'linkedin' | 'manual';
+
+/** Identity of a lead across both tables: an id alone can collide with a mirror row. */
+const leadKey = (l: Lead) => `${l.lead_table ?? 'leads'}:${l.id}`;
+
+/**
+ * The list the queue renders, as a pure function so a click handler can compute
+ * the next list before React applies the filter change. It must stay identical to
+ * the `visibleQueue` memo below.
+ */
+function buildVisibleQueue(ordered: Lead[], source: QueueFilter, query: string): Lead[] {
+  let base = ordered;
+  if (source === 'google_maps') base = base.filter(l => l.lead_table !== 'linkedin_leads' && l.source !== 'manual');
+  else if (source === 'linkedin') base = base.filter(l => l.lead_table === 'linkedin_leads');
+  else if (source === 'manual') base = base.filter(l => l.lead_table !== 'linkedin_leads' && l.source === 'manual');
+
+  const q = query.trim().toLowerCase();
+  if (!q) return base;
+  return base.filter(l =>
+    (l.title?.toLowerCase() || '').includes(q) ||
+    (l.owner_name?.toLowerCase() || '').includes(q) ||
+    (l.phone?.toLowerCase() || '').includes(q) ||
+    (l.email?.toLowerCase() || '').includes(q) ||
+    (l.linkedin_username?.toLowerCase() || '').includes(q)
+  );
+}
+
+/** The called / not-called tab, applied to an already source-filtered list. */
+function byCalledState(list: Lead[], filter: CalledFilter, called: Set<string>): Lead[] {
+  if (filter === 'called') return list.filter(l => called.has(l.id));
+  if (filter === 'not_called') return list.filter(l => !called.has(l.id));
+  return list;
+}
 
 export default function MyQueuePage() {
   // The call provider lives in the dashboard layout now, so every page shares one
@@ -135,34 +169,58 @@ function MyQueueInner() {
   }, [orderedQueue]);
 
   /* Source and search first: the called / not-called counts read off what is on screen. */
-  const visibleQueue = useMemo(() => {
-    let base = orderedQueue;
-    if (queueFilter === 'google_maps') base = base.filter(l => l.lead_table !== 'linkedin_leads' && l.source !== 'manual');
-    else if (queueFilter === 'linkedin') base = base.filter(l => l.lead_table === 'linkedin_leads');
-    else if (queueFilter === 'manual') base = base.filter(l => l.lead_table !== 'linkedin_leads' && l.source === 'manual');
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return base;
-    return base.filter(l =>
-      (l.title?.toLowerCase() || '').includes(q) ||
-      (l.owner_name?.toLowerCase() || '').includes(q) ||
-      (l.phone?.toLowerCase() || '').includes(q) ||
-      (l.email?.toLowerCase() || '').includes(q) ||
-      (l.linkedin_username?.toLowerCase() || '').includes(q)
-    );
-  }, [orderedQueue, searchQuery, queueFilter]);
+  const visibleQueue = useMemo(
+    () => buildVisibleQueue(orderedQueue, queueFilter, searchQuery),
+    [orderedQueue, searchQuery, queueFilter]
+  );
 
   const calledCount = useMemo(
     () => visibleQueue.filter((l) => calledSet.has(l.id)).length,
     [visibleQueue, calledSet]
   );
 
-  const filteredQueue = useMemo(() => {
-    if (calledFilter === 'called') return visibleQueue.filter((l) => calledSet.has(l.id));
-    if (calledFilter === 'not_called') return visibleQueue.filter((l) => !calledSet.has(l.id));
-    return visibleQueue;
-  }, [visibleQueue, calledFilter, calledSet]);
+  const filteredQueue = useMemo(
+    () => byCalledState(visibleQueue, calledFilter, calledSet),
+    [visibleQueue, calledFilter, calledSet]
+  );
 
   const currentLead = filteredQueue[currentIndex];
+
+  /**
+   * Changing a tab must not silently move the operator onto a different lead.
+   * The same lead stays selected when it exists in the new list; when it does
+   * not (for example it is not in the "called" tab), the new list starts at its
+   * first row.
+   *
+   * The list is computed here rather than read back after the state update,
+   * because the click handler runs before React applies the new filter.
+   */
+  const keepSelection = (nextList: Lead[]) => {
+    const key = currentLead ? leadKey(currentLead) : null;
+    const index = key ? nextList.findIndex((l) => leadKey(l) === key) : -1;
+    setCurrentIndex(index >= 0 ? index : 0);
+  };
+
+  const selectCalledFilter = (next: CalledFilter) => {
+    keepSelection(byCalledState(visibleQueue, next, calledSet));
+    setCalledFilter(next);
+  };
+
+  const selectSourceFilter = (next: QueueFilter) => {
+    keepSelection(
+      byCalledState(buildVisibleQueue(orderedQueue, next, searchQuery), calledFilter, calledSet)
+    );
+    setQueueFilter(next);
+  };
+
+  /* A search that hides the selected lead lands on the first match instead of
+   * an index that no longer exists in the list. */
+  const handleSearchChange = (value: string) => {
+    keepSelection(
+      byCalledState(buildVisibleQueue(orderedQueue, queueFilter, value), calledFilter, calledSet)
+    );
+    setSearchQuery(value);
+  };
   const [todayCalledIds, setTodayCalledIds] = useState<Set<string>>(new Set());
 
   /* Whose call history the called axis and the progress bar are built from: the caller
@@ -552,6 +610,7 @@ function MyQueueInner() {
     );
     if (index < 0) return;
     setQueueFilter('all');
+    setCalledFilter('all');
     setSearchQuery('');
     if (!callInProgress) resetCall();
     setCurrentIndex(index);
@@ -645,7 +704,7 @@ function MyQueueInner() {
                 <button
                   key={opt.key}
                   type="button"
-                  onClick={() => { setCalledFilter(opt.key); setCurrentIndex(0); }}
+                  onClick={() => selectCalledFilter(opt.key)}
                   aria-pressed={calledFilter === opt.key}
                   className={`px-3 py-1.5 rounded-md text-sm transition ${
                     calledFilter === opt.key
@@ -659,7 +718,7 @@ function MyQueueInner() {
             </div>
             <select
               value={queueFilter}
-              onChange={(e) => { setQueueFilter(e.target.value as typeof queueFilter); setCurrentIndex(0); }}
+              onChange={(e) => selectSourceFilter(e.target.value as QueueFilter)}
               className="bg-card border border-border rounded-lg px-3 py-2 text-[11.5px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
             >
               <option value="all">All Leads</option>
@@ -731,7 +790,7 @@ function MyQueueInner() {
             leads={filteredQueue}
             activeLeads={activeLeads}
             searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
+            onSearchChange={handleSearchChange}
             currentIndex={currentIndex}
             calledSet={calledSet}
             outcomeMap={outcomeMap}

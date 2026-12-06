@@ -46,8 +46,7 @@ export default function QueueList({
         />
       </div>
       <div className="space-y-1">
-        {leads.map((l) => {
-          const originalIndex = activeLeads.findIndex(a => a.id === l.id);
+        {leads.map((l, index) => {
           const isDone = calledSet.has(l.id);
           const outcomeLabel = outcomeMap[l.id];
           const assigneeLabel = !showAssignee
@@ -61,18 +60,18 @@ export default function QueueList({
               key={l.id}
               onClick={() => {
                 if (callPhase === 'idle') {
-                  onSelect(originalIndex);
+                  onSelect(index);
                 }
               }}
               disabled={callPhase !== 'idle'}
               className={`w-full flex items-center gap-3 p-2.5 rounded-xl text-left transition ${
-                originalIndex === currentIndex
+                index === currentIndex
                   ? 'bg-[var(--panel-2)] border border-[rgba(255,255,255,0.08)]'
                   : 'hover:bg-[var(--panel-2)]'
               } ${isDone ? 'opacity-60' : ''}`}
             >
               <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-medium flex-shrink-0 ${
-                originalIndex === currentIndex ? 'bg-primary text-primary-foreground' : 'bg-[var(--panel-2)] text-muted'
+                index === currentIndex ? 'bg-primary text-primary-foreground' : 'bg-[var(--panel-2)] text-muted'
               }`}>
                 {initials}
               </div>
