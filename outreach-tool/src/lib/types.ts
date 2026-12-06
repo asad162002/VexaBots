@@ -71,6 +71,14 @@ export type Lead = {
   assigned_by: string | null;
   created_at: string;
   updated_at: string;
+  /**
+   * Archive marker. A row with a value here is in Deleted Leads and out of every
+   * active list (My Queue, dashboard, follow-ups, analytics). deleted_by and
+   * deleted_reason are set when a caller removes a lead as not relevant.
+   */
+  deleted_at?: string | null;
+  deleted_by?: string | null;
+  deleted_reason?: string | null;
   lead_table?: 'leads' | 'linkedin_leads';
   /**
    * Columns that only exist on `linkedin_leads` (contacts imported or enriched by

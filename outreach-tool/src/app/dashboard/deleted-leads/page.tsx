@@ -24,6 +24,9 @@ interface DeletedLead {
   email: string | null;
   deleted_at: string | null;
   created_at: string;
+  /** Set when a caller removed the lead as not relevant. */
+  removed_by: string | null;
+  deleted_reason: string | null;
 }
 
 export default function DeletedLeadsPage() {
@@ -59,22 +62,30 @@ function DeletedLeadsInner() {
   const fetchDeleted = useCallback(async () => {
     setLoading(true);
 
-    // Both queries run in parallel: they are independent tables.
-    const [mapsRes, linkedInRes] = await Promise.all([
+    // Three independent reads: the two archive tables plus the profiles used to
+    // name whoever removed a lead.
+    const [mapsRes, linkedInRes, profilesRes] = await Promise.all([
       supabase
         .from('leads')
-        .select('id, title, city, deleted_at, created_at')
+        .select('id, title, city, deleted_at, created_at, deleted_by, deleted_reason')
         .not('deleted_at', 'is', null)
         .order('deleted_at', { ascending: false }),
       supabase
         .from('linkedin_leads')
-        .select('id, lead_name, title, email, deleted_at, created_at')
+        .select('id, lead_name, title, email, deleted_at, created_at, deleted_by, deleted_reason')
         .not('deleted_at', 'is', null)
         .order('deleted_at', { ascending: false }),
+      supabase.from('profiles').select('id, full_name, email'),
     ]);
 
     if (mapsRes.error) console.error(mapsRes.error);
     if (linkedInRes.error) console.error(linkedInRes.error);
+    if (profilesRes.error) console.error(profilesRes.error);
+
+    const nameById: Record<string, string> = {};
+    for (const p of (profilesRes.data ?? []) as Array<{ id: string; full_name: string | null; email: string | null }>) {
+      nameById[p.id] = p.full_name || p.email || 'team member';
+    }
 
     const mapsRows: DeletedLead[] = (mapsRes.data ?? []).map((row: {
       id: string;
@@ -82,6 +93,8 @@ function DeletedLeadsInner() {
       city: string | null;
       deleted_at: string | null;
       created_at: string;
+      deleted_by: string | null;
+      deleted_reason: string | null;
     }) => ({
       id: row.id,
       lead_table: 'leads',
@@ -90,6 +103,8 @@ function DeletedLeadsInner() {
       email: null,
       deleted_at: row.deleted_at,
       created_at: row.created_at,
+      removed_by: row.deleted_by ? nameById[row.deleted_by] ?? 'a team member' : null,
+      deleted_reason: row.deleted_reason,
     }));
 
     const linkedInRows: DeletedLead[] = (linkedInRes.data ?? []).map((row: {
@@ -99,6 +114,8 @@ function DeletedLeadsInner() {
       email: string | null;
       deleted_at: string | null;
       created_at: string;
+      deleted_by: string | null;
+      deleted_reason: string | null;
     }) => ({
       id: row.id,
       lead_table: 'linkedin_leads',
@@ -107,6 +124,8 @@ function DeletedLeadsInner() {
       email: row.email || null,
       deleted_at: row.deleted_at,
       created_at: row.created_at,
+      removed_by: row.deleted_by ? nameById[row.deleted_by] ?? 'a team member' : null,
+      deleted_reason: row.deleted_reason,
     }));
 
     setLeads([...mapsRows, ...linkedInRows]);
@@ -192,7 +211,9 @@ function DeletedLeadsInner() {
       const target = table === 'linkedin_leads'
         ? supabase.from('linkedin_leads')
         : supabase.from('leads');
-      return await target.update({ deleted_at: null }).in('id', ids);
+      return await target
+        .update({ deleted_at: null, deleted_by: null, deleted_reason: null })
+        .in('id', ids);
     });
 
     setBusy(false);
@@ -243,7 +264,9 @@ function DeletedLeadsInner() {
     const target = row.lead_table === 'linkedin_leads'
       ? supabase.from('linkedin_leads')
       : supabase.from('leads');
-    const { error } = await target.update({ deleted_at: null }).eq('id', row.id);
+    const { error } = await target
+      .update({ deleted_at: null, deleted_by: null, deleted_reason: null })
+      .eq('id', row.id);
     if (error) { alert('Failed: ' + error.message); return; }
     await logActivity([row], 'Lead restored');
     await fetchDeleted();
@@ -394,6 +417,14 @@ function DeletedLeadsInner() {
                     {lead.subtitle && <span>{lead.subtitle}</span>}
                     {lead.email && <span>{lead.email}</span>}
                   </div>
+                  {(lead.removed_by || lead.deleted_reason) && (
+                    <div className="mt-1 text-[11px] text-ink-3">
+                      {lead.removed_by ? `removed by ${lead.removed_by}` : 'removed'}
+                      {lead.deleted_reason && (
+                        <span className="text-red/90"> - {lead.deleted_reason}</span>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <button

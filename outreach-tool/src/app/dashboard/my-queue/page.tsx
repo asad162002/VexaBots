@@ -5,16 +5,18 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth-context';
 import { type Lead, LeadStatus } from '@/lib/types';
-import { Phone, Search, Loader2, Copy, Mail, ExternalLink, MapPin, CalendarClock, X, User } from 'lucide-react';
+import { Phone, Search, Loader2, Copy, Mail, ExternalLink, TriangleAlert, CalendarClock, X, User } from 'lucide-react';
 import { useCall } from '@/components/queue/CallProvider';
 import CallPanel from '@/components/queue/CallPanel';
 import LeadDetails from '@/components/queue/LeadDetails';
 import QueueList from '@/components/queue/QueueList';
 import OutcomePanel from '@/components/queue/OutcomePanel';
 import TranscriptPanel from '@/components/queue/TranscriptPanel';
+import RemoveLeadDialog from '@/components/leads/RemoveLeadDialog';
 import { useLiveTranscript } from '@/hooks/use-live-transcript';
 import { OUTCOMES, type OutcomeOption } from '@/components/queue/outcome-types';
 import { followUpLabel, followUpRank, followUpState } from '@/lib/follow-ups';
+import { removeAssignedLeads } from '@/lib/lead-removal';
 
 type CallPhase = 'idle' | 'ringing' | 'in-call' | 'ended';
 
@@ -36,6 +38,10 @@ function MyQueueInner() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  /* The caller-facing "wrong lead" flow: pick a reason, archive it, tell the admin. */
+  const [removeOpen, setRemoveOpen] = useState(false);
+  const [removeBusy, setRemoveBusy] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [calledSet, setCalledSet] = useState<Set<string>>(new Set());
   const [outcomeMap, setOutcomeMap] = useState<Record<string, string>>({});
@@ -228,7 +234,12 @@ function MyQueueInner() {
       ]);
       if (leadsRes.error) throw leadsRes.error;
 
-      const gmapLeads = (leadsRes.data ?? []).map((l: Lead): Lead => ({ ...l, lead_table: 'leads' })).filter((l) => l.phone);
+      // Archived leads must not come back into the queue. The LinkedIn half has
+      // always filtered deleted_at; the main table did not, so a lead archived by
+      // a caller would reappear here until a reload of the admin pages.
+      const gmapLeads = (leadsRes.data ?? [])
+        .map((l: Lead): Lead => ({ ...l, lead_table: 'leads' }))
+        .filter((l) => !l.deleted_at && l.phone);
       const liLeads: Lead[] = ((liRes.data ?? []) as Array<Record<string, unknown>>)
         .filter((l) => !l.deleted_at && (l.phone as string | null))
         .map((l) => ({
@@ -494,6 +505,46 @@ function MyQueueInner() {
     setTimeout(() => setToast(null), 2000);
   };
 
+  /**
+   * A caller removing a lead they were assigned. The API archives the row rather
+   * than erasing it, so the admin keeps it in Deleted Leads with the reason and
+   * the caller's name on it, and the activity feed records the decision. The
+   * queue drops the row locally so the next lead is on screen immediately.
+   */
+  const handleRemoveLead = async (reason: string, note: string) => {
+    if (!currentLead || removeBusy) return;
+
+    const removedId = currentLead.id;
+    const table = currentLead.lead_table === 'linkedin_leads' ? 'linkedin_leads' : 'leads';
+
+    setRemoveBusy(true);
+    setRemoveError(null);
+    const result = await removeAssignedLeads({
+      leadIds: [removedId],
+      leadTable: table,
+      reason,
+      note,
+    });
+    setRemoveBusy(false);
+
+    if (!result.ok) {
+      setRemoveError(result.error);
+      return;
+    }
+
+    // The finished call belongs to the lead being removed, so it is cleared
+    // rather than carried onto the one that slides into this slot.
+    if (!callInProgress) resetCall();
+    setRemoveOpen(false);
+    setLeads((rows) =>
+      rows.filter((l) => !(l.id === removedId && (l.lead_table ?? 'leads') === table))
+    );
+    // One row just left the filtered list, so the last valid index moves down.
+    setCurrentIndex((index) => Math.max(0, Math.min(index, filteredQueue.length - 2)));
+    setToast('Lead removed, the admin can see the reason');
+    setTimeout(() => setToast(null), 2500);
+  };
+
   /** Jump from a due follow-up to that lead, whichever filter is on. */
   const openFollowUp = (lead: Lead) => {
     const index = orderedQueue.findIndex(
@@ -710,9 +761,21 @@ function MyQueueInner() {
                         </p>
                       )}
                     </div>
-                    <span className="shrink-0 inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-[3px] font-bold bg-[var(--panel-2)] text-amber border border-amber/30">
-                      {currentLead.source.replace('_', ' ')}
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => { setRemoveError(null); setRemoveOpen(true); }}
+                        disabled={callInProgress}
+                        title={callInProgress ? 'Finish the call before removing this lead' : 'This lead is not relevant, remove it from my queue'}
+                        className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-[3px] border border-red/35 text-red hover:bg-red/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <TriangleAlert className="w-3 h-3" />
+                        not relevant
+                      </button>
+                      <span className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-[3px] font-bold bg-[var(--panel-2)] text-amber border border-amber/30">
+                        {currentLead.source.replace('_', ' ')}
+                      </span>
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap gap-2 mt-3">
@@ -873,6 +936,20 @@ function MyQueueInner() {
             onSave={handleSave}
           />
         </div>
+
+        {removeOpen && (
+          <RemoveLeadDialog
+            leadTitle={currentLead?.title || currentLead?.owner_name || 'This lead'}
+            busy={removeBusy}
+            error={removeError}
+            onCancel={() => {
+              if (removeBusy) return;
+              setRemoveOpen(false);
+              setRemoveError(null);
+            }}
+            onConfirm={handleRemoveLead}
+          />
+        )}
       </div>
     </div>
   );
