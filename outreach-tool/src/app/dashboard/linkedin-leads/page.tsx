@@ -24,6 +24,8 @@ interface LinkedInLead {
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
+  /** Null means nobody owns this contact yet, which is the queue an admin hands out. */
+  assigned_to: string | null;
 }
 
 const SOURCE_OPTIONS: { value: string; label: string }[] = [
@@ -50,6 +52,7 @@ export default function LinkedinLeadsPage() {
   // page of rows is matched against the whole table instead of only what is loaded.
   const [searchDebounce, setSearchDebounce] = useState('');
   const [emailFilter, setEmailFilter] = useState<'all' | 'verified' | 'not_found'>('all');
+  const [assignedFilter, setAssignedFilter] = useState<'all' | 'assigned' | 'unassigned'>('all');
   const [copiedValue, setCopiedValue] = useState<string | null>(null);
   const [assigning, setAssigning] = useState(false);
   const [profiles, setProfiles] = useState<{ id: string; full_name: string | null; email: string | null; role: string }[]>([]);
@@ -122,6 +125,12 @@ export default function LinkedinLeadsPage() {
         query = query.or('email.is.null,email.eq.');
       }
 
+      if (assignedFilter === 'assigned') {
+        query = query.not('assigned_to', 'is', null);
+      } else if (assignedFilter === 'unassigned') {
+        query = query.is('assigned_to', null);
+      }
+
       /*
        * The search term is a database filter, not a filter over the loaded rows: with the
        * list paged, filtering in the browser would search the 100 contacts on screen and
@@ -165,7 +174,7 @@ export default function LinkedinLeadsPage() {
     } finally {
       setLoading(false);
     }
-  }, [sourceFilter, emailFilter, searchDebounce, isAdmin, user]);
+  }, [sourceFilter, emailFilter, assignedFilter, searchDebounce, isAdmin, user]);
 
   // Typing in the search box: the query runs on the settled term.
   useEffect(() => {
@@ -219,6 +228,14 @@ export default function LinkedinLeadsPage() {
       query = query.or('email.is.null,email.eq.');
     }
 
+    /* Unassigned is the pool an admin assigns from, so it is its own filter
+     * rather than something you have to spot row by row. */
+    if (assignedFilter === 'assigned') {
+      query = query.not('assigned_to', 'is', null);
+    } else if (assignedFilter === 'unassigned') {
+      query = query.is('assigned_to', null);
+    }
+
     // The same search the list runs, so "select all" covers the results the filters
     // describe rather than a wider set the user never saw.
     const safe = searchDebounce.trim().replace(/[%,()]/g, '');
@@ -262,7 +279,7 @@ export default function LinkedinLeadsPage() {
     setPage(1);
     setSelectAllMode(false);
     deselectAll();
-  }, [searchDebounce, sourceFilter, emailFilter, isAdmin, deselectAll]);
+  }, [searchDebounce, sourceFilter, emailFilter, assignedFilter, isAdmin, deselectAll]);
 
   const copyToClipboard = (value: string) => {
     navigator.clipboard.writeText(value);
@@ -450,6 +467,16 @@ export default function LinkedinLeadsPage() {
             <option value="verified" className="bg-secondary">Has Email</option>
             <option value="not_found" className="bg-secondary">No Email</option>
           </select>
+
+          <select
+            value={assignedFilter}
+            onChange={(e) => setAssignedFilter(e.target.value as typeof assignedFilter)}
+            className="field sm:w-[160px] [&>option]:bg-secondary [&>option]:text-foreground"
+          >
+            <option value="all">All Assignment</option>
+            <option value="unassigned">Unassigned</option>
+            <option value="assigned">Assigned</option>
+          </select>
         </div>
       </div>
 
@@ -623,6 +650,11 @@ export default function LinkedinLeadsPage() {
                             : 'bg-cyan/20 text-cyan border-cyan/30'
                         }`}>
                           {lead.source === 'apollo_enrichment' ? 'apollo' : 'linkedin'}
+                        </span>
+                      )}
+                      {!lead.assigned_to && (
+                        <span className="text-[9.5px] tracking-[0.14em] uppercase px-1.5 py-[1px] rounded-[3px] border bg-amber/15 text-amber border-amber/30">
+                          unassigned
                         </span>
                       )}
                     </div>
