@@ -23,7 +23,14 @@ type CalledFilter = 'all' | 'called' | 'not_called';
 type QueueFilter = 'all' | 'google_maps' | 'linkedin' | 'manual';
 
 /** Identity of a lead across both tables: an id alone can collide with a mirror row. */
-const leadKey = (l: Lead) => `${l.lead_table ?? 'leads'}:${l.id}`;
+const leadKey = (l: Lead) => `${l.lead_table || 'leads'}:${l.id}`;
+
+/*
+ * The selected lead survives a page unload as well as a filter change. Switching
+ * to another browser tab can discard the page, and coming back then started the
+ * queue at lead 1 even though the operator was on lead 3.
+ */
+const SELECTED_KEY_STORAGE = 'vexabots.my-queue.selected-lead';
 
 /**
  * The list the queue renders, as a pure function so a click handler can compute
@@ -63,7 +70,30 @@ export default function MyQueuePage() {
 function MyQueueInner() {
   const { user, isAdmin, loading: authLoading } = useAuth();
   const [leads, setLeads] = useState<Lead[]>([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  /*
+   * Selection is stored as lead identity, not as a list position. A position is
+   * only meaningful against one exact list: a reload, a tab change or a filter
+   * that shifts one row made the old index point at a different lead or past the
+   * end. Identity also lets the selection survive a discarded browser tab.
+   */
+  const [selectedKey, setSelectedKeyState] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      return window.sessionStorage.getItem(SELECTED_KEY_STORAGE);
+    } catch {
+      return null;
+    }
+  });
+
+  const setSelectedKey = (key: string | null) => {
+    setSelectedKeyState(key);
+    try {
+      if (key) window.sessionStorage.setItem(SELECTED_KEY_STORAGE, key);
+      else window.sessionStorage.removeItem(SELECTED_KEY_STORAGE);
+    } catch {
+      // Storage can be blocked; the in-memory selection still works.
+    }
+  };
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedOutcome, setSelectedOutcome] = useState<OutcomeOption | null>(null);
@@ -184,43 +214,17 @@ function MyQueueInner() {
     [visibleQueue, calledFilter, calledSet]
   );
 
-  const currentLead = filteredQueue[currentIndex];
-
-  /**
-   * Changing a tab must not silently move the operator onto a different lead.
-   * The same lead stays selected when it exists in the new list; when it does
-   * not (for example it is not in the "called" tab), the new list starts at its
-   * first row.
-   *
-   * The list is computed here rather than read back after the state update,
-   * because the click handler runs before React applies the new filter.
+  /*
+   * The index is derived, never stored. If the selected lead is not in the list
+   * the current tab shows, the queue falls back to the first row; the stored
+   * identity still restores the selection when that lead reappears in another
+   * tab, and survives a reload or a discarded browser tab.
    */
-  const keepSelection = (nextList: Lead[]) => {
-    const key = currentLead ? leadKey(currentLead) : null;
-    const index = key ? nextList.findIndex((l) => leadKey(l) === key) : -1;
-    setCurrentIndex(index >= 0 ? index : 0);
-  };
-
-  const selectCalledFilter = (next: CalledFilter) => {
-    keepSelection(byCalledState(visibleQueue, next, calledSet));
-    setCalledFilter(next);
-  };
-
-  const selectSourceFilter = (next: QueueFilter) => {
-    keepSelection(
-      byCalledState(buildVisibleQueue(orderedQueue, next, searchQuery), calledFilter, calledSet)
-    );
-    setQueueFilter(next);
-  };
-
-  /* A search that hides the selected lead lands on the first match instead of
-   * an index that no longer exists in the list. */
-  const handleSearchChange = (value: string) => {
-    keepSelection(
-      byCalledState(buildVisibleQueue(orderedQueue, queueFilter, value), calledFilter, calledSet)
-    );
-    setSearchQuery(value);
-  };
+  const selectedIndex = selectedKey
+    ? filteredQueue.findIndex((l) => leadKey(l) === selectedKey)
+    : -1;
+  const currentIndex = selectedIndex >= 0 ? selectedIndex : 0;
+  const currentLead = filteredQueue[currentIndex];
   const [todayCalledIds, setTodayCalledIds] = useState<Set<string>>(new Set());
 
   /* Whose call history the called axis and the progress bar are built from: the caller
@@ -281,7 +285,13 @@ function MyQueueInner() {
   useEffect(() => {
     if (authLoading) return;
     loadQueue();
-  }, [authLoading, isAdmin, user]);
+    /*
+     * Keyed on the user id, not the user object. Supabase re-emits the session
+     * when the browser tab regains focus (token refresh), and a new user object
+     * used to refetch the whole queue here. The refetch is harmless now that the
+     * selection is identity based, but it is also unnecessary.
+     */
+  }, [authLoading, isAdmin, user?.id]);
 
   const loadQueue = async () => {
     setLoading(true);
@@ -379,7 +389,6 @@ function MyQueueInner() {
         merged = merged.filter((l) => l.assigned_to === user.id);
       }
       setLeads(merged);
-      setCurrentIndex(0);
     } catch {
       setError('Failed to load queue.');
     } finally {
@@ -518,19 +527,15 @@ function MyQueueInner() {
       setNotes('');
       setFollowUpDate('');
       /*
-       * With "Not called" on, the lead just saved leaves this list, so the lead after
-       * it slides into the same index. Advancing there would skip one.
+       * Move to the next lead by identity. With "Not called" on, the saved lead
+       * drops out and the next one slides into its place; a stored identity
+       * handles that case and the plain advance with the same line. On the last
+       * lead there is nothing to advance to, so it stays selected.
        */
-      if (calledFilter === 'not_called') {
-        setCurrentIndex(Math.max(0, Math.min(currentIndex, filteredQueue.length - 2)));
-      } else {
-        const remaining = filteredQueue.slice(currentIndex + 1);
-        if (remaining.length === 0) {
-          setCurrentIndex(filteredQueue.length);
-        } else {
-          setCurrentIndex(currentIndex + 1);
-        }
-      }
+      const nextLead = filteredQueue[currentIndex + 1] ?? null;
+      setSelectedKey(
+        nextLead ? leadKey(nextLead) : currentLead ? leadKey(currentLead) : null
+      );
       // The next lead is dialed from the same panel, so the finished call is cleared
       // here and its call log id is not carried onto the next outcome.
       resetCall();
@@ -597,23 +602,25 @@ function MyQueueInner() {
     setLeads((rows) =>
       rows.filter((l) => !(l.id === removedId && (l.lead_table ?? 'leads') === table))
     );
-    // One row just left the filtered list, so the last valid index moves down.
-    setCurrentIndex((index) => Math.max(0, Math.min(index, filteredQueue.length - 2)));
+    // Stay on the row that takes the removed lead's place, or on the previous
+    // one when the removed lead was last.
+    const survivor = filteredQueue[currentIndex + 1] ?? filteredQueue[currentIndex - 1] ?? null;
+    setSelectedKey(survivor ? leadKey(survivor) : null);
     setToast('Lead removed, the admin can see the reason');
     setTimeout(() => setToast(null), 2500);
   };
 
   /** Jump from a due follow-up to that lead, whichever filter is on. */
   const openFollowUp = (lead: Lead) => {
-    const index = orderedQueue.findIndex(
+    const present = orderedQueue.some(
       (l) => l.id === lead.id && l.lead_table === lead.lead_table
     );
-    if (index < 0) return;
+    if (!present) return;
     setQueueFilter('all');
     setCalledFilter('all');
     setSearchQuery('');
     if (!callInProgress) resetCall();
-    setCurrentIndex(index);
+    setSelectedKey(leadKey(lead));
   };
 
   useEffect(() => {
@@ -685,7 +692,7 @@ function MyQueueInner() {
             {isAdmin && (
               <select
                 value={viewUserId}
-                onChange={(e) => { setViewUserId(e.target.value); setCurrentIndex(0); }}
+                onChange={(e) => { setViewUserId(e.target.value); setSelectedKey(null); }}
                 aria-label="Whose queue to show"
                 className="bg-card border border-border rounded-lg px-3 py-2 text-[11.5px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
               >
@@ -704,7 +711,7 @@ function MyQueueInner() {
                 <button
                   key={opt.key}
                   type="button"
-                  onClick={() => selectCalledFilter(opt.key)}
+                  onClick={() => setCalledFilter(opt.key)}
                   aria-pressed={calledFilter === opt.key}
                   className={`px-3 py-1.5 rounded-md text-sm transition ${
                     calledFilter === opt.key
@@ -718,7 +725,7 @@ function MyQueueInner() {
             </div>
             <select
               value={queueFilter}
-              onChange={(e) => selectSourceFilter(e.target.value as QueueFilter)}
+              onChange={(e) => setQueueFilter(e.target.value as QueueFilter)}
               className="bg-card border border-border rounded-lg px-3 py-2 text-[11.5px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
             >
               <option value="all">All Leads</option>
@@ -790,7 +797,7 @@ function MyQueueInner() {
             leads={filteredQueue}
             activeLeads={activeLeads}
             searchQuery={searchQuery}
-            onSearchChange={handleSearchChange}
+            onSearchChange={setSearchQuery}
             currentIndex={currentIndex}
             calledSet={calledSet}
             outcomeMap={outcomeMap}
@@ -801,7 +808,8 @@ function MyQueueInner() {
               // Picking another lead by hand clears a finished call too, but never
               // interrupts one that is still running.
               if (!callInProgress) resetCall();
-              setCurrentIndex(index);
+              const picked = filteredQueue[index];
+              setSelectedKey(picked ? leadKey(picked) : null);
             }}
           />
 
