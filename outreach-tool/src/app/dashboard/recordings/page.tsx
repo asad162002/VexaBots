@@ -254,12 +254,61 @@ export default function RecordingsPage() {
           ? `up to ${formatDay(dateTo)}`
           : '';
 
-  const windowLabel = rangePhrase ? `calls ${rangePhrase}` : 'all calls';
+  const selectedCallerLabel =
+    profiles.find((p) => p.id === selectedProfile)?.full_name ||
+    profiles.find((p) => p.id === selectedProfile)?.email ||
+    '';
+
+  const windowLabel = selectedProfile && selectedCallerLabel
+    ? `${selectedCallerLabel}'s calls${rangePhrase ? ` ${rangePhrase}` : ''}`
+    : rangePhrase
+      ? `calls ${rangePhrase}`
+      : 'all calls';
+
+  /*
+   * Recorded calls per caller in the chosen dates. The selector is about
+   * recordings, so its options carry the number each caller actually has and
+   * the ones with none say so instead of looking broken when selected.
+   */
+  const callerRecordingCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const call of calls) {
+      if (!call.caller_id || !call.telnyx_recording_id) continue;
+      if (!withinWindow(call.created_at, dateFrom, dateTo)) continue;
+      counts[call.caller_id] = (counts[call.caller_id] || 0) + 1;
+    }
+    return counts;
+  }, [calls, dateFrom, dateTo]);
+
+  const totalRecordedInWindow = useMemo(
+    () => Object.values(callerRecordingCounts).reduce((sum, n) => sum + n, 0),
+    [callerRecordingCounts],
+  );
+
+  const callerOptions = useMemo(
+    () => [...profiles].sort((a, b) => {
+      const diff = (callerRecordingCounts[b.id] || 0) - (callerRecordingCounts[a.id] || 0);
+      if (diff !== 0) return diff;
+      return (a.full_name || a.email || '').localeCompare(b.full_name || b.email || '');
+    }),
+    [profiles, callerRecordingCounts],
+  );
 
   const windowCharges = useMemo(
     () => charges.filter((charge) => withinWindow(charge.started_at, dateFrom, dateTo)),
     [charges, dateFrom, dateTo],
   );
+
+  /* The bill for one caller: only charges attached to that caller's calls. */
+  const scopedCharges = useMemo(() => {
+    if (!selectedProfile) return windowCharges;
+    const callerCallIds = new Set(
+      calls
+        .filter((call) => call.caller_id === selectedProfile && withinWindow(call.created_at, dateFrom, dateTo))
+        .map((call) => call.id),
+    );
+    return windowCharges.filter((charge) => charge.call_log_id && callerCallIds.has(charge.call_log_id));
+  }, [windowCharges, calls, selectedProfile, dateFrom, dateTo]);
 
   const filteredCalls = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -354,6 +403,43 @@ export default function RecordingsPage() {
 
       {/* One filter bar for the whole page: the cost panel and the list read the same set. */}
       <div className="panel p-4 mb-4">
+        {/* The recordings filter, on its own line with what each caller actually has. */}
+        <div className="flex flex-wrap items-center gap-2 pb-3 mb-3 border-b border-border">
+          <Mic className="w-3.5 h-3.5 text-ink-3" />
+          <label htmlFor="rec-caller" className="text-[11px] text-ink-2">
+            Recordings by caller
+          </label>
+          <select
+            id="rec-caller"
+            value={selectedProfile}
+            onChange={(e) => { setSelectedProfile(e.target.value); setPage(1); }}
+            className="bg-card border border-border rounded-lg px-2 py-1 text-[11px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary min-w-[260px] [&>option]:bg-secondary [&>option]:text-foreground"
+          >
+            <option value="">All callers ({totalRecordedInWindow} recordings)</option>
+            {callerOptions.map((profile) => {
+              const count = callerRecordingCounts[profile.id] || 0;
+              return (
+                <option key={profile.id} value={profile.id}>
+                  {profile.full_name || profile.email} ({count} recording{count === 1 ? '' : 's'})
+                </option>
+              );
+            })}
+          </select>
+          {selectedProfile && (
+            <button
+              type="button"
+              onClick={() => { setSelectedProfile(''); setPage(1); }}
+              className="text-[11px] text-ink-3 hover:text-foreground transition-colors"
+            >
+              clear
+            </button>
+          )}
+          <span className="text-[11px] text-ink-3">
+            {selectedProfile
+              ? `only ${selectedCallerLabel}'s recordings`
+              : 'every caller, including calls with no caller recorded'}
+          </span>
+        </div>
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex items-center gap-1.5">
             <label htmlFor="rec-date" className="text-[11px] text-ink-2">Date</label>
@@ -398,20 +484,6 @@ export default function RecordingsPage() {
               onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
               className="bg-card border border-border rounded-lg px-2 py-1 text-[11px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
             />
-          </div>
-          <div className="flex items-center gap-1.5">
-            <label htmlFor="rec-caller" className="text-[11px] text-ink-2">Caller</label>
-            <select
-              id="rec-caller"
-              value={selectedProfile}
-              onChange={(e) => { setSelectedProfile(e.target.value); setPage(1); }}
-              className="bg-card border border-border rounded-lg px-2 py-1 text-[11px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary [&>option]:bg-secondary [&>option]:text-foreground"
-            >
-              <option value="">All callers</option>
-              {profiles.map((profile) => (
-                <option key={profile.id} value={profile.id}>{profile.full_name || profile.email}</option>
-              ))}
-            </select>
           </div>
           <div className="flex items-center gap-1.5">
             <label htmlFor="rec-direction" className="text-[11px] text-ink-2">Direction</label>
@@ -470,7 +542,7 @@ export default function RecordingsPage() {
       </div>
 
       <CostSummary
-        charges={windowCharges}
+        charges={scopedCharges}
         calls={filteredCalls as CostCallRow[]}
         profiles={profiles}
         windowLabel={windowLabel}
