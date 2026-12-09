@@ -3,6 +3,43 @@ import { useAuth } from '@/lib/auth-context';
 import { authFetch } from '@/lib/auth-fetch';
 import { type CallLog } from '@/lib/types';
 
+/**
+ * Telnyx cancels a pending signaling request when a newer connect generation
+ * starts. The SDK's own reconnect timer does this when the socket drops while
+ * the first connect is still in flight, and the cancelled request rejects from
+ * inside the library with StaleRequestError. The newer connect is the one that
+ * counts, so the cancellation says nothing about the line being broken, but an
+ * uncaught rejection makes Next's dev overlay look like a crash.
+ */
+const isStaleConnectError = (err: unknown): boolean =>
+  err instanceof Error && err.name === 'StaleRequestError';
+
+/**
+ * Wraps the client's connect so every caller, including the SDK's internal
+ * reconnect timer, gets a promise that cannot reject. The line state is carried
+ * by telnyx.ready / socket.close / telnyx.error and by the registration
+ * watchdog, so a connect rejection has nowhere useful to go anyway.
+ */
+function patchConnect(client: any, label: string): void {
+  if (!client || typeof client.connect !== 'function' || client.__connectPatched) return;
+
+  const original = client.connect.bind(client);
+  client.connect = () => {
+    try {
+      const result = original();
+      if (result && typeof result.catch === 'function') {
+        return result.catch((err: unknown) => {
+          if (!isStaleConnectError(err)) console.warn(`[${label}] connect failed:`, err);
+        });
+      }
+      return result;
+    } catch (err) {
+      if (!isStaleConnectError(err)) console.warn(`[${label}] connect threw:`, err);
+    }
+  };
+  client.__connectPatched = true;
+}
+
 // Hook for making Telnyx WebRTC calls using the @telnyx/webrtc SDK.
 //
 // What I verified from the installed @telnyx/webrtc (v2.28.0) package:
@@ -749,6 +786,19 @@ export function useTelnyxCall(): UseTelnyxCallReturn {
     setLineGeneration(g => g + 1);
   }, []);
 
+  /*
+   * Any StaleRequestError that still escapes (an SDK code path that captured
+   * connect before the wrapper above) is a superseded request, not a fault.
+   * Mark it handled so the dev overlay and the console stay quiet.
+   */
+  useEffect(() => {
+    const onUnhandledRejection = (event: PromiseRejectionEvent) => {
+      if (isStaleConnectError(event.reason)) event.preventDefault();
+    };
+    window.addEventListener('unhandledrejection', onUnhandledRejection);
+    return () => window.removeEventListener('unhandledrejection', onUnhandledRejection);
+  }, []);
+
   // --- Keep the line registered ---
   // A credentials-based Telnyx connection only accepts an inbound call while an endpoint
   // is registered. A line that drops quietly is worse than no line at all: the caller is
@@ -880,6 +930,7 @@ export function useTelnyxCall(): UseTelnyxCallReturn {
         } as any);
 
         idleClientRef.current = client;
+        patchConnect(client, 'idle-line');
 
         idleHelpersRef.current.setupAudioElement();
         client.remoteElement = 'telnyx-remote-audio';
@@ -1078,6 +1129,7 @@ export function useTelnyxCall(): UseTelnyxCallReturn {
       } as any);
 
       clientRef.current = client;
+      patchConnect(client, 'call-line');
       isCleaningUpRef.current = false;
       callStartedRef.current = false;
 
