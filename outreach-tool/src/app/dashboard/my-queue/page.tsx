@@ -321,7 +321,7 @@ function MyQueueInner() {
           city: null,
           postal_code: null,
           country_code: null,
-          website: null,
+          website: (l.website as string) || null,
           total_score: null,
           reviews_count: null,
           place_id: (l.place_id as string) || null,

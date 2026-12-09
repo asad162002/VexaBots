@@ -13,6 +13,7 @@ interface LinkedInLead {
   email: string | null;
   email_status: string | null;
   linkedin_url: string | null;
+  website: string | null;
   source: string | null;
   notes: string | null;
   phone: string | null;
@@ -180,6 +181,23 @@ export default function LinkedInLeadDetailPage({ params }: { params: Promise<{ i
                   <ExternalLink className="w-4 h-4" />
                   {lead.linkedin_url}
                 </button>
+              </div>
+            )}
+
+            {lead.website && (
+              <div>
+                <label className="block text-xs font-medium text-muted uppercase tracking-wider mb-1.5">
+                  Company Website
+                </label>
+                <a
+                  href={lead.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 text-accent break-all"
+                >
+                  <ExternalLink className="w-4 h-4 shrink-0" />
+                  {lead.website.replace(/^https?:\/\//, '')}
+                </a>
               </div>
             )}
 

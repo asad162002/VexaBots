@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Search, Filter, Users, Mail, ExternalLink, Copy, Shield, Trash2, Phone } from 'lucide-react';
+import { Search, Filter, Users, Mail, ExternalLink, Copy, Shield, Trash2, Phone, Globe } from 'lucide-react';
 import Spinner from '@/components/ui/spinner';
 import Pagination from '@/components/ui/pagination';
 import { useAuth } from '@/lib/auth-context';
@@ -20,6 +20,8 @@ interface LinkedInLead {
   email_status: string | null;
   phone: string | null;
   linkedin_url: string | null;
+  /** Company website, crawled from the company's own site. */
+  website: string | null;
   source: string | null;
   created_at: string;
   updated_at: string;
@@ -713,6 +715,21 @@ export default function LinkedinLeadsPage() {
                           onClick={(e) => e.stopPropagation()}
                         >
                           {lead.linkedin_url.replace('https://www.', '').replace('https://', '')}
+                        </a>
+                      </div>
+                    )}
+
+                    {lead.website && (
+                      <div className="flex items-center gap-1 text-[11px] text-ink-2 mt-1">
+                        <Globe className="w-3 h-3" />
+                        <a
+                          href={lead.website}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="hover:text-primary transition-colors truncate"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {lead.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
                         </a>
                       </div>
                     )}
